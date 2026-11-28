@@ -28,3 +28,17 @@ export function createExample(title: string) {
     body: JSON.stringify({ title }),
   });
 }
+export type Workout = {
+  id: number
+  name: string
+  date: string
+  notes: string | null
+  created_at: string
+}
+
+export function createWorkout(name: string){
+  return request<Workout>('/api/workouts', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+}

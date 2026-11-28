@@ -1,57 +1,64 @@
-import { useEffect, useState } from 'react'
-import { getExamples, createExample, type Example } from './api'
+import { useState } from 'react'
 import './App.css'
+import { createWorkout } from './api'
+import { createExample } from './api'
 
 function App() {
-  const [examples, setExamples] = useState<Example[]>([])
-  const [title, setTitle] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    getExamples()
-      .then(setExamples)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try {
-      const created = await createExample(title)
-      setExamples((prev) => [created, ...prev])
-      setTitle('')
-      setError(null)
-    } catch (err) {
-      setError((err as Error).message)
-    }
+const [workoutName, setWorkoutName] = useState("")
+const [isWorkoutFormOpen, setIsWorkoutFormOpen] = useState(false)
+async function handleSaveWorkout (){
+  try {
+    await createWorkout(workoutName.trim())
+    setWorkoutName('')
+    setIsWorkoutFormOpen(false)
+  } catch (error) {
+    console.error("could now save workout: ", error)
   }
+}
+return (
+    <main className="dashboard">
+      <header className="dashboard-header">
+        <div>
+          <p className='greeting'>Let's get moving </p>
+          <h1>Your fitness dashboard</h1>
+        </div>
 
-  return (
-    <main className="app">
-      <h1>Example Resource</h1>
-
-      <form onSubmit={handleSubmit} className="example-form">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="New example title"
+        <button 
+          type="button" 
+          className="start-workout-button"
+          onClick={() => setIsWorkoutFormOpen(true)}
+          >
+          Start Workout
+        </button>
+      </header>
+      {isWorkoutFormOpen && (
+        <section className="workout-form">
+          <h2>New workout</h2>
+          <label htmlFor="workout-name">Workout name</label>
+          <input
+          id="workout-name"
+          type="text"
+          placeholder="For example, Push Day"
+          value={workoutName}
+          onChange={(event) => setWorkoutName(event.target.value)}
         />
-        <button type="submit">Add</button>
-      </form>
-
-      {error && <p className="error">{error}</p>}
-      {loading ? (
-        <p>Loading...</p>
-      ) : examples.length === 0 ? (
-        <p>No examples yet. Add one above!</p>
-      ) : (
-        <ul className="example-list">
-          {examples.map((ex) => (
-            <li key={ex.id}>{ex.title}</li>
-          ))}
-        </ul>
+        <button
+        type="button"
+        disabled={workoutName.trim() === ''}
+        onClick = {handleSaveWorkout}
+        >
+          Save Workout
+        </button>
+          <button
+          type="button"
+          onClick={() => {
+            setIsWorkoutFormOpen(false)
+            setWorkoutName('')
+          }}
+          >
+            Cancel
+          </button>
+        </section>
       )}
     </main>
   )
