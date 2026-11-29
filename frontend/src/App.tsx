@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import './App.css'
 import { createWorkout } from './api'
-import { createExample } from './api'
 
 function App() {
 const [workoutName, setWorkoutName] = useState("")
