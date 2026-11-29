@@ -3,11 +3,12 @@ import { supabase } from '../supabase.js';
 
 const router = Router();
 
-// GET route lists all the workouts, newest first
+// GET route lists all of YOUR workouts, newest first
 router.get('/', async (req, res) => {
     const {data, error} = await supabase
         .from('workouts')
         .select('*')
+        .eq('user_id', req.user.id)   // only the logged-in user's workouts
         .order('date', {ascending: false})
         .order('id', {ascending: false});
     
@@ -35,7 +36,7 @@ router.post('/', async (req, res) => {
     // 3. insert into supabase
     const {data, error} = await supabase
         .from('workouts')
-        .insert({name: name.trim(), date, notes})
+        .insert({user_id: req.user.id, name: name.trim(), date, notes})   // owner comes from the token, never the body
         .select()
         .single();
     
@@ -56,6 +57,7 @@ router.get('/:id', async (req, res) => {
         .from('workouts')
         .select('*, workout_sets(id, reps, weight, duration_min, exercises(id, name, type))')
         .eq('id', id)
+        .eq('user_id', req.user.id)   // someone else's workout → not found
         .order('id', {referencedTable: 'workout_sets', ascending: true})
         .maybeSingle();
 
@@ -110,6 +112,7 @@ router.patch('/:id', async (req, res) => {
         .from('workouts')
         .update(updates)
         .eq('id', id)
+        .eq('user_id', req.user.id)   // can only edit your own workout
         .select()
         .maybeSingle();
 
@@ -130,6 +133,7 @@ router.delete('/:id', async (req, res) => {
         .from('workouts')
         .delete()
         .eq('id', id)
+        .eq('user_id', req.user.id)   // can only delete your own workout
         .select()
         .maybeSingle();
     
@@ -166,11 +170,12 @@ router.post('/:id/sets', async (req, res) => {
         return res.status(400).json({error: 'duration_min must be a number above 0'});
     }
 
-    // 3. make sure the workout exists
+    // 3. make sure the workout exists AND belongs to you
     const {data: workout, error: workoutError} = await supabase
         .from('workouts')
         .select('id')
         .eq('id', workoutId)
+        .eq('user_id', req.user.id)
         .maybeSingle();
 
     if (workoutError) return res.status(500).json({error: workoutError.message});
@@ -216,7 +221,18 @@ router.delete('/:id/sets/:setId', async (req, res) => {
         return res.status(400).json({error: 'workout id and set id must be numbers'});
     }
 
-    // 2. delete the set only if it belongs to this workout
+    // 2. make sure the workout belongs to you
+    const {data: workout, error: workoutError} = await supabase
+        .from('workouts')
+        .select('id')
+        .eq('id', workoutId)
+        .eq('user_id', req.user.id)
+        .maybeSingle();
+
+    if (workoutError) return res.status(500).json({error: workoutError.message});
+    if (!workout) return res.status(404).json({error: 'Workout not found'});
+
+    // 3. delete the set only if it belongs to this workout
     const {data, error} = await supabase
         .from('workout_sets')
         .delete()
@@ -225,7 +241,7 @@ router.delete('/:id/sets/:setId', async (req, res) => {
         .select()
         .maybeSingle();
     
-    // 3. respond
+    // 4. respond
     if (error) return res.status(500).json({error: error.message});
     if (!data) return res.status(404).json({error: 'Set not found in this workout'});
     res.status(204).end();
