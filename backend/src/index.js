@@ -5,6 +5,7 @@ import exampleRouter from './routes/example.js';
 import exercisesRouter from './routes/exercises.js';
 import workoutsRouter from './routes/workouts.js';
 import summaryRouter from './routes/summary.js';
+import profileRouter from './routes/profile.js';
 import requireAuth from './middleware/requireAuth.js';
 
 const app = express();
@@ -34,6 +35,7 @@ app.use('/api/example', exampleRouter);
 app.use('/api/exercises', exercisesRouter);
 app.use('/api/workouts', requireAuth, workoutsRouter);
 app.use('/api/summary', requireAuth, summaryRouter);
+app.use('/api/profile', requireAuth, profileRouter);
 
 // 404 for anything else
 app.use((req, res) => {

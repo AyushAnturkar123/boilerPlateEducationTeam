@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../supabase.js';
+import { DEFAULTS as PROFILE_DEFAULTS } from './profile.js';
 
 const router = Router();
 
@@ -64,12 +65,24 @@ router.get('/', async (req, res) => {
     }
 
     const personalBests = Object.entries(best).map(([exercise, max_weight]) => ({exercise, max_weight}));
-    
 
-    // 8. send back the numbers
+    // 8. weekly goal: get it from your profile (or the default if you haven't saved one)
+    const {data: profile, error: profileError} = await supabase
+        .from('profiles')
+        .select('weekly_goal')
+        .eq('user_id', req.user.id)
+        .maybeSingle();
+
+    if (profileError) return res.status(500).json({error: profileError.message});
+
+    const weeklyGoal = profile?.weekly_goal ?? PROFILE_DEFAULTS.weekly_goal;
+
+    // 9. send back the numbers
     res.json({
         week_start: weekStart,
         workouts_this_week: thisWeek.length,
+        weekly_goal: weeklyGoal,
+        weekly_goal_met: thisWeek.length >= weeklyGoal,
         sets_this_week: setsThisWeek,
         cardio_minutes_this_week: cardioMinutes,
         current_streak_days: streak,
