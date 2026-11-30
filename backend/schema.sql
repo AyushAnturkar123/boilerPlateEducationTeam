@@ -51,3 +51,16 @@ grant select, insert, update, delete on table public.workout_sets to service_rol
 
 -- Speeds up "workouts for this user" lookups.
 create index if not exists workouts_user_id_idx on workouts(user_id);
+
+-- One profile per user: user_id is the primary key, so a user can't have two.
+create table if not exists profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  body_weight numeric check (body_weight > 0),
+  weight_unit text not null default 'lb' check (weight_unit in ('lb', 'kg')),
+  weekly_goal int not null default 3 check (weekly_goal between 1 and 7),
+  updated_at timestamptz not null default now()
+);
+
+alter table profiles enable row level security;
+grant select, insert, update, delete on table public.profiles to service_role;
