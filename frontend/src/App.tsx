@@ -5,6 +5,7 @@ import './App.css'
 import { supabase } from './supabase'
 import Login from './Login'
 import WorkoutApp from './WorkoutApp'
+import { IconLogout } from './icons'
 
 // App is the login gate. WorkoutApp is mounted only while a session exists.
 // The backend remains responsible for checking the token and enforcing ownership.
@@ -50,25 +51,31 @@ export default function App() {
 
   // Early returns choose one screen: missing setup, loading, login, or the main app.
   if (!supabase) {
-    return <main className="dashboard"><h1>Login setup needed</h1>
-      <p>Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to frontend/.env,
+    return <main className="screen-message"><h1>Login setup needed</h1>
+      <p className="muted">Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to frontend/.env,
         then restart the frontend. Use the public sb_publishable_ key.</p></main>
   }
-  if (isLoading) return <main className="dashboard"><p role="status">Checking login…</p></main>
+  if (isLoading) return <main className="screen-message"><p className="status" role="status">Checking login…</p></main>
   if (!session) return <Login />
 
+  // Two letters from the email stand in for a profile photo.
+  const email = session.user.email ?? ''
+  const initials = email.slice(0, 2).toUpperCase()
+
   return <>
-    {/* Show the signed-in email and logout action above the existing dashboard. */}
-    <div className="dashboard account-bar">
-      <div className="account-identity">
-        <span className="app-wordmark">Training log</span>
-        <span>{session.user.email}</span>
+    {/* Account header: avatar, greeting, signed-in email, and a log-out icon button. */}
+    <header className="app-header">
+      <span className="avatar" aria-hidden="true">{initials}</span>
+      <div className="app-header-text">
+        <span className="note">Welcome back</span>
+        <span className="app-header-email">{email}</span>
       </div>
-      <button type="button" disabled={isLoggingOut} onClick={handleLogout}>
-        {isLoggingOut ? 'Logging out…' : 'Log out'}
+      <button type="button" className="icon-button" disabled={isLoggingOut} onClick={handleLogout}
+        aria-label={isLoggingOut ? 'Logging out' : 'Log out'} title="Log out">
+        <IconLogout />
       </button>
-      {authError && <p className="save-error" role="alert">{authError}</p>}
-    </div>
+    </header>
+    {authError && <p className="error" role="alert">{authError}</p>}
     {/* A different user ID creates a fresh WorkoutApp, clearing the previous user’s UI state. */}
     <WorkoutApp key={session.user.id} />
   </>

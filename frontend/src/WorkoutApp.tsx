@@ -1,8 +1,9 @@
 import CreateExercise from './CreateExercise'
 import ActivityBoard from './ActivityBoard'
+import { IconChevronRight, IconClose, IconDumbbell, IconClock } from './icons'
 // Main workout screen: create sessions, browse history, and log strength/cardio sets.
 import { useEffect, useState } from 'react'
-import { createWorkout, addWorkoutSet, getWorkouts, getWorkout, getExercises, type Workout, type WorkoutDetail, type Exercise} from './api'
+import { createWorkout, addWorkoutSet, getWorkouts, getWorkout, getExercises, getProfile, type Workout, type WorkoutDetail, type Exercise, type WeightUnit} from './api'
 
 // Mounted by App after login. State setters ask React to rerender with updated values.
 function WorkoutApp() {
@@ -32,6 +33,8 @@ const [weight, setWeight] = useState('')
 const [duration, setDuration] = useState('')
 const [isAddingSet, setIsAddingSet] = useState(false)
 const [setError, setSetError] = useState<string | null>(null)
+// Weight unit from the user's profile (lb or kg). 'lb' matches the backend default.
+const [weightUnit, setWeightUnit] = useState<WeightUnit>('lb')
 // Set saves change summary totals even when the workout history array stays the same.
 const [summaryRefreshKey, setSummaryRefreshKey] = useState(0)
 
@@ -66,6 +69,13 @@ useEffect (() => {
       )
     })
     .finally(() => setIsLoadingExercises(false))
+}, [])
+
+// Load the profile once for its weight unit. If it fails, keep showing 'lb' (the default).
+useEffect(() => {
+  getProfile()
+    .then((profile) => setWeightUnit(profile.weight_unit))
+    .catch(() => {})
 }, [])
 
 // Save a named workout and add the returned record to history without reloading the page.
@@ -219,263 +229,305 @@ async function handleAddSet() {
 // JSX describes the page. className connects elements to App.css selectors.
 return (
     <main className="dashboard">
-      {/* Intro text and the button that opens the new-workout form. */}
-      <header className="dashboard-header">
-        <div>
-          <p className='greeting'>Training log</p>
-          <h1>{activeTab === 'dashboard' ? 'Overview' : activeTab === 'workouts' ? 'Workouts' : 'Activity'}</h1>
-          <p className="page-description">{activeTab === 'dashboard' ? 'Weekly totals and training records.' : activeTab === 'workouts' ? 'Manage sessions and record your sets.' : 'Your workout history by day.'}</p>
-        </div>
-        <button 
-          type="button" 
-          className="start-workout-button"
-          onClick={() => {
-            setActiveTab('workouts')
-            setIsWorkoutFormOpen(true)
-          }}
-          >
-          Start Workout
-        </button>
+      {/* On desktop the greeting and the tabs sit side by side; on phones they stack. */}
+      <div className="page-top">
+      {/* Greeting and a one-line description of the current section. */}
+      <header className="hero">
+        <h1>{activeTab === 'dashboard'
+          ? <>Keep moving, stay <span className="accent-text">consistent</span></>
+          : activeTab === 'workouts'
+            ? <>Your <span className="accent-text">workouts</span></>
+            : <>Your <span className="accent-text">activity</span></>}</h1>
+        <p className="muted">{activeTab === 'dashboard' ? 'Weekly totals and training records.' : activeTab === 'workouts' ? 'Manage sessions and record your sets.' : 'Your workout history by day.'}</p>
       </header>
+
       {/* Native navigation buttons work with keyboard Tab/Enter as well as clicks. */}
-      <nav className="dashboard-tabs" aria-label="Dashboard sections">
+      <nav className="segmented" aria-label="Dashboard sections">
         {(['dashboard', 'workouts', 'activity'] as const).map((tab) => (
           <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
             onClick={() => setActiveTab(tab)}>
-            {tab === 'dashboard' ? 'Dashboard' : tab === 'workouts' ? 'Workouts' : 'Activity'}
+            {tab === 'dashboard' ? 'Overview' : tab === 'workouts' ? 'Workouts' : 'Activity'}
           </button>
         ))}
       </nav>
+      </div>
 
       {/* Keep the board mounted so its selected day and goal draft survive navigation. */}
       <div hidden={activeTab === 'workouts'}>
         <ActivityBoard workouts={workouts} isLoadingWorkouts={isLoadingWorkouts}
           workoutsError={workoutsError} refreshKey={summaryRefreshKey}
           onOpenWorkout={handleOpenWorkout} isBusy={isLoadingDetail || isAddingSet}
-          view={activeTab === 'activity' ? 'activity' : 'dashboard'} />
+          view={activeTab === 'activity' ? 'activity' : 'dashboard'} weightUnit={weightUnit} />
       </div>
 
-      <div hidden={activeTab !== 'workouts'} aria-label="Workouts">
+      <div hidden={activeTab !== 'workouts'} aria-label="Workouts" className="workouts-layout">
+      {/* Left on desktop: start a workout, the new-workout form, and the open workout. */}
+      <div className="workouts-main stack">
+      {/* The one primary action on this screen; hidden while the form or a workout is open. */}
+      {!isWorkoutFormOpen && !selectedWorkout && !isLoadingDetail && (
+        <button type="button" className="button-primary" onClick={() => setIsWorkoutFormOpen(true)}>
+          Start workout
+        </button>
+      )}
+
       {/* && shows the form only when its state is true. */}
       {isWorkoutFormOpen && (
-        <section className="workout-form">
-          <h2>New workout</h2>
+        <section className="card stack" aria-labelledby="new-workout-heading">
+          <h2 id="new-workout-heading" className="section-title">New workout</h2>
           {/* Matching label/input IDs support clicking the label and assistive technology. */}
-          <label htmlFor="workout-name">Workout name</label>
-          <input
-          id="workout-name"
-          type="text"
-          placeholder="For example, Push Day"
-          value={workoutName}
-          onChange={(event) => setWorkoutName(event.target.value)}
-        />
-        {/* Display a save failure next to the form, instead of only in the console. */}
-        {saveError && (
-          <p className="save-error" role="alert">
-            {saveError}
-          </p>
-        )}
-        <button
-        type="button"
-        disabled={isSaving || workoutName.trim() === ''}
-        onClick = {handleSaveWorkout}
-        >
-          {isSaving ? 'Saving...' : 'Save Workout'}
-        </button>
-          <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => {
-            setIsWorkoutFormOpen(false)
-            setWorkoutName('')
-            setSaveError(null)
-          }}
-          >
-            Cancel
-          </button>
+          <div className="field">
+            <label htmlFor="workout-name">Workout name</label>
+            <input
+              id="workout-name"
+              type="text"
+              placeholder="For example, Push Day"
+              value={workoutName}
+              onChange={(event) => setWorkoutName(event.target.value)}
+            />
+          </div>
+          {/* Display a save failure next to the form, instead of only in the console. */}
+          {saveError && (
+            <p className="error" role="alert">
+              {saveError}
+            </p>
+          )}
+          <div className="form-actions">
+            <button
+              type="button"
+              className="button-primary"
+              disabled={isSaving || workoutName.trim() === ''}
+              onClick={handleSaveWorkout}
+            >
+              {isSaving ? 'Saving…' : 'Save workout'}
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
+              disabled={isSaving}
+              onClick={() => {
+                setIsWorkoutFormOpen(false)
+                setWorkoutName('')
+                setSaveError(null)
+              }}
+            >
+              Cancel
+            </button>
+          </div>
         </section>
       )}
+
       {/* Ternary chain: choose loading, an error, workout details, or nothing (null). */}
       {isLoadingDetail ? (
-        <p role="status">Loading workout…</p>
+        <p className="status" role="status">Loading workout…</p>
       ) : detailError ? (
-        <p className="save-error" role="alert">
+        <p className="error" role="alert">
           {detailError}
         </p>
       ) : selectedWorkout ? (
-        <section className="workout-detail">
-          <h2>{selectedWorkout.name}</h2>
-          <p>{selectedWorkout.date}</p>
-          
-          <h3>Add a set</h3>
+        <section className="card stack" aria-labelledby="workout-detail-heading">
+          <div className="detail-head">
+            <div>
+              <h2 id="workout-detail-heading">{selectedWorkout.name}</h2>
+              <p className="muted">{selectedWorkout.date}</p>
+            </div>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Close workout"
+              title="Close workout"
+              disabled={isAddingSet}
+              onClick={() => setSelectedWorkout(null)}
+            >
+              <IconClose />
+            </button>
+          </div>
+
+          <h3 className="section-title">Add a set</h3>
 
           {/* Keep exercise-loading errors separate from loading the workout itself. */}
           {isLoadingExercises ? (
-            <p>Loading exercises...</p>
+            <p className="status">Loading exercises…</p>
           ) : exercisesError ? (
-            <p className='save-error' role='alert'>
-            {exercisesError}
+            <p className="error" role="alert">
+              {exercisesError}
             </p>
           ) : exercises.length === 0 ? (
-            <p>No exercises available yet.</p>
+            <p className="muted">No exercises available yet.</p>
           ) : (
-            <div>
-            <label htmlFor='exercise'>Exercise</label>
-            <select 
-            id='exercise'
-            value={selectedExerciseId}
-            disabled={isAddingSet}
-            onChange={(event) => {
-              setSelectedExerciseId(event.target.value)
-              setSetError(null)
-            }}
-            >
-              <option value="">Choose an exercise</option>
+            <div className="stack">
+              <div className="field">
+                <label htmlFor="exercise">Exercise</label>
+                <select
+                  id="exercise"
+                  value={selectedExerciseId}
+                  disabled={isAddingSet}
+                  onChange={(event) => {
+                    setSelectedExerciseId(event.target.value)
+                    setSetError(null)
+                  }}
+                >
+                  <option value="">Choose an exercise</option>
 
-              {/* map creates one option per exercise; key gives React a stable identity. */}
-              {exercises.map((exercise) => (
-                <option key={exercise.id} value={exercise.id}>
-                  {exercise.name}
-                </option>
-              ))}
-            </select>
-            {/* ?. safely reads the category when no exercise has been selected yet. */}
-            {selectedExercise?.type === 'strength' && (
-            <div>
-              <label htmlFor='set-reps'>Reps</label>
-              <input
-              id="set-reps"
-              type='number'
-              min="1"
-              value={reps}
-              onChange={(event) => setReps(event.target.value)}
-              />
+                  {/* map creates one option per exercise; key gives React a stable identity. */}
+                  {exercises.map((exercise) => (
+                    <option key={exercise.id} value={exercise.id}>
+                      {exercise.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <label htmlFor='set-weight'>Weight (kg, optional)</label>
-              <input
-              id='set-weight'
-              type='number'
-              min="0"
-              step="any"
-              value={weight}
-              onChange={(event) => setWeight(event.target.value)}
-              />
+              {/* ?. safely reads the category when no exercise has been selected yet. */}
+              {selectedExercise?.type === 'strength' && (
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="set-reps">Reps</label>
+                    <input
+                      id="set-reps"
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      value={reps}
+                      onChange={(event) => setReps(event.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="set-weight">Weight in {weightUnit} (optional)</label>
+                    <input
+                      id="set-weight"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      value={weight}
+                      onChange={(event) => setWeight(event.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Show minutes instead of reps/weight for cardio exercises. */}
+              {selectedExercise?.type === 'cardio' && (
+                <div className="field">
+                  <label htmlFor="set-duration">Duration (minutes)</label>
+                  <input
+                    id="set-duration"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.1"
+                    step="any"
+                    value={duration}
+                    onChange={(event) => setDuration(event.target.value)}
+                  />
+                </div>
+              )}
             </div>
           )}
 
-          {/* Show minutes instead of reps/weight for cardio exercises. */}
-          {selectedExercise?.type === 'cardio' && (
-            <div>
-              <label htmlFor="set-duration">Duration (minutes)</label>
-              <input
-                id="set-duration"
-                type="number"
-                min="0.1"
-                step="any"
-                value={duration}
-                onChange={(event) => setDuration(event.target.value)}
-              />
-            </div>
-          )}    
-        </div>
-      )}
-      
-      <CreateExercise onCreated={(exercise) => {
-        setExercises((current) => [...current.filter((item) => item.id !== exercise.id), exercise]
-          .sort((a, b) => a.name.localeCompare(b.name)))
-        setSelectedExerciseId(String(exercise.id))
-        setExercisesError(null)
-        setReps('')
-        setWeight('')
-        setDuration('')
-        setSetError(null)
-      }} />
+          <CreateExercise onCreated={(exercise) => {
+            setExercises((current) => [...current.filter((item) => item.id !== exercise.id), exercise]
+              .sort((a, b) => a.name.localeCompare(b.name)))
+            setSelectedExerciseId(String(exercise.id))
+            setExercisesError(null)
+            setReps('')
+            setWeight('')
+            setDuration('')
+            setSetError(null)
+          }} />
 
-      {/* These messages belong to adding a set, not creating the overall workout. */}
-      {setError && (
-        <p className='save-error' role='alert'>
-        {setError}
-        </p>
-      )}
-
-      <button
-      type='button'
-      disabled={isAddingSet || !selectedExercise}
-      onClick={handleAddSet}
-      >
-        {isAddingSet ? "Adding" : "Add Set"}
-      </button>
-
-          <h3>Logged sets</h3>
-
-          {/* An empty array needs an explanation; otherwise map the saved sets into rows. */}
-          {selectedWorkout.workout_sets.length === 0 ? (
-            <p>No sets logged yet.</p>
-          ) : (
-            <ul>
-              {selectedWorkout.workout_sets.map((set) => (
-                <li key={set.id}>
-                  {/* ?? supplies a fallback only when the name is null or undefined. */}
-                  <strong>
-                    {set.exercises?.name ?? 'Unknown exercise'}
-                  </strong>
-
-                  {/* Check against null so a recorded weight of zero can still be displayed. */}
-                  {set.reps !== null && (
-                    <span> — {set.reps} reps</span>
-                  )}
-
-                  {set.weight !== null && (
-                    <span> — Weight: {set.weight}</span>
-                  )}
-
-                  {set.duration_min !== null && (
-                    <span> — {set.duration_min} minutes</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+          {/* These messages belong to adding a set, not creating the overall workout. */}
+          {setError && (
+            <p className="error" role="alert">
+              {setError}
+            </p>
           )}
 
           <button
             type="button"
-            disabled={isAddingSet}
-            onClick={() => setSelectedWorkout(null)}
+            className="button-primary"
+            disabled={isAddingSet || !selectedExercise}
+            onClick={handleAddSet}
           >
-            Close Workout
+            {isAddingSet ? 'Saving…' : 'Add set'}
           </button>
+
+          <hr className="divider" />
+
+          <h3 className="section-title">Logged sets</h3>
+
+          {/* An empty array needs an explanation; otherwise map the saved sets into rows. */}
+          {selectedWorkout.workout_sets.length === 0 ? (
+            <p className="muted">No sets logged yet.</p>
+          ) : (
+            <ul className="row-list">
+              {selectedWorkout.workout_sets.map((set, index) => (
+                <li key={set.id} className="row">
+                  <span className="icon-chip">
+                    {set.duration_min !== null ? <IconClock /> : <IconDumbbell />}
+                  </span>
+                  <span className="row-main">
+                    {/* ?? supplies a fallback only when the name is null or undefined. */}
+                    <span className="row-title">{set.exercises?.name ?? 'Unknown exercise'}</span>
+                    {/* Check against null so a recorded weight of zero can still be displayed. */}
+                    <span className="row-subtitle">
+                      {[
+                        set.reps !== null ? `${set.reps} reps` : null,
+                        // A weight of 0 means a bodyweight set (e.g. pull-ups).
+                        set.weight !== null ? (set.weight === 0 ? 'bodyweight' : `${set.weight} ${weightUnit}`) : null,
+                        set.duration_min !== null ? `${set.duration_min} min` : null,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="row-value">#{index + 1}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      ) : null}
+      ) : (
+        // Desktop only: fill the empty column until a workout is opened.
+        !isWorkoutFormOpen && !isLoadingDetail && (
+          <p className="muted desktop-only empty-panel">Open a workout from your history to log sets.</p>
+        )
+      )}
+      </div>
 
+      {/* Right on desktop: the full workout history. */}
+      <section className="workouts-side stack" aria-labelledby="history-heading">
+        <h2 id="history-heading" className="section-title">Workout history</h2>
 
-
-      {/* The Workouts tab groups history, new sessions, and the set logger. */}
-      <section className="workout-history">
-        <h2>Workout history</h2>
-
-        {/* Four views: loading, failure, empty history, or the workout cards. */}
+        {/* Four views: loading, failure, empty history, or the workout rows. */}
         {isLoadingWorkouts ? (
-          <p>Loading workouts...</p>
+          <p className="status">Loading workouts…</p>
         ) : workoutsError ? (
-          <p className="save-error" role="alert">
+          <p className="error" role="alert">
             {workoutsError}
           </p>
         ) : workouts.length === 0 ? (
-          <p>No workouts yet. Start your first one above</p>
+          <div className="stack-sm">
+            <p className="muted">No workouts yet.</p>
+            <button type="button" className="button-link" onClick={() => setIsWorkoutFormOpen(true)}>
+              Start your first workout
+            </button>
+          </div>
         ) : (
-          <ul className='workout-list'>
-            {/* Each button passes its own workout ID. Disable switching while requests run. */}
+          <ul className="row-list">
+            {/* Each row passes its own workout ID. Disable switching while requests run. */}
             {workouts.map((workout) => (
-              <li key={workout.id} className="workout-card">
-                <h3>{workout.name}</h3>
-                <p>{workout.date}</p>
-
+              <li key={workout.id}>
                 <button
                   type="button"
+                  className="row"
                   disabled={isLoadingDetail || isAddingSet}
                   onClick={() => handleOpenWorkout(workout.id)}
+                  aria-label={`Open ${workout.name}, ${workout.date}`}
                 >
-                  Open Workout
+                  <span className="icon-chip"><IconDumbbell /></span>
+                  <span className="row-main">
+                    <span className="row-title">{workout.name}</span>
+                    <span className="row-subtitle">{workout.date}</span>
+                  </span>
+                  <span className="row-end"><IconChevronRight /></span>
                 </button>
               </li>
             ))}

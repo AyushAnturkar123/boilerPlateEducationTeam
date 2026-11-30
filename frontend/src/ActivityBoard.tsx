@@ -1,6 +1,48 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { getSummary, updateWeeklyGoal, type Workout, type WorkoutSummary } from './api'
+import { getSummary, updateWeeklyGoal, type Workout, type WorkoutSummary, type WeightUnit } from './api'
 import { buildActivityDays, countWorkoutDays } from './activity'
+import { IconDumbbell, IconFlame, IconLayers, IconTrophy } from './icons'
+
+// Line chart of workouts per week, drawn with plain SVG (no chart library).
+// weeks[0] is the oldest week; the last value is the current week.
+// The SVG stretches to any card width (preserveAspectRatio="none") at a fixed height,
+// so text and the highlighted point are plain HTML and never get stretched.
+function WeeklyChart({ weeks }: { weeks: number[] }) {
+  const width = 320
+  const height = 100
+  const top = 8 // small gap above the highest point
+  const max = Math.max(1, ...weeks)
+  // Turn each week's count into an (x, y) point inside the chart box.
+  const points = weeks.map((count, index) => ({
+    x: (index / (weeks.length - 1)) * width,
+    y: height - (count / max) * (height - top),
+  }))
+  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+  // The area is the line closed down to the baseline, filled with a faint green.
+  const area = `${line} L${width} ${height} L0 ${height} Z`
+  const last = points[points.length - 1]
+  const lastCount = weeks[weeks.length - 1]
+  return (
+    <figure className="chart" role="img"
+      aria-label={`Workouts per week for the last ${weeks.length} weeks: ${weeks.join(', ')}. This week: ${lastCount}.`}>
+      <div className="chart-plot">
+        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+          <line className="chart-grid" x1="0" y1={height} x2={width} y2={height} vectorEffect="non-scaling-stroke" />
+          <path className="chart-area" d={area} />
+          <path className="chart-line" d={line} vectorEffect="non-scaling-stroke" />
+        </svg>
+        {/* Glowing point on the current week, positioned in % so it stays round. */}
+        <span className="chart-point" aria-hidden="true"
+          style={{ left: `${(last.x / width) * 100}%`, top: `${(last.y / height) * 100}%` }} />
+      </div>
+      <div className="chart-axis" aria-hidden="true">
+        <span>{weeks.length - 1}w ago</span>
+        <span>{Math.floor((weeks.length - 1) / 2)}w ago</span>
+        <span>This week</span>
+      </div>
+    </figure>
+  )
+}
 
 type Props = {
   view?: 'dashboard' | 'activity'
@@ -10,11 +52,12 @@ type Props = {
   refreshKey: number
   onOpenWorkout: (id: number) => void
   isBusy: boolean
+  weightUnit: WeightUnit
 }
 
 // This board combines workout dates with server-calculated totals and the profile goal.
 export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsError,
-  refreshKey, onOpenWorkout, isBusy, view = 'activity' }: Props) {
+  refreshKey, onOpenWorkout, isBusy, weightUnit, view = 'activity' }: Props) {
   const [summary, setSummary] = useState<WorkoutSummary | null>(null)
   const [summaryError, setSummaryError] = useState<string | null>(null)
   const [isLoadingSummary, setIsLoadingSummary] = useState(true)
@@ -49,6 +92,10 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
   const counts = countWorkoutDays(workouts)
   const activeDays = days.filter((day) => !day.isFuture && counts[day.date]).length
   const selectedWorkouts = workouts.filter((workout) => workout.date === selectedDate)
+  // Group the 91 calendar days into 13 weeks and count workouts in each one.
+  const weeklyCounts = Array.from({ length: days.length / 7 }, (_, week) =>
+    days.slice(week * 7, week * 7 + 7).reduce((total, day) => total + (counts[day.date] ?? 0), 0))
+  const totalWorkouts = weeklyCounts.reduce((total, count) => total + count, 0)
 
   async function handleGoalSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -73,96 +120,147 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
   }
 
   return (
-    <section className="activity-board" aria-labelledby="activity-title">
-      <div className="activity-heading">
-        <div>
-          <h2 id="activity-title">{view === 'activity' ? 'Your activity' : 'Your progress'}</h2>
-          <p>{view === 'activity' ? '13 weeks of logged workouts. Select a day to see its sessions.' : 'Your weekly progress, streak, and personal bests in one place.'}</p>
-        </div>
-        {view === 'activity' && !isLoadingWorkouts && !workoutsError && <span>{activeDays} active days in this view</span>}
-      </div>
-
+    <section className="stack" aria-label={view === 'activity' ? 'Your activity' : 'Your progress'}>
       {/* Separate calendar and summary failures: one can still work without the other. */}
       {view === 'activity' && <>
-      {isLoadingWorkouts ? <p role="status">Loading activity…</p> : workoutsError ? (
-        <p className="save-error" role="alert">Activity unavailable: {workoutsError}</p>
+      {isLoadingWorkouts ? <p className="status" role="status">Loading activity…</p> : workoutsError ? (
+        <p className="error" role="alert">Activity unavailable: {workoutsError}</p>
       ) : <>
-        <div className="activity-scroll">
-          <div className="activity-calendar">
-            <div className="activity-weekdays" aria-hidden="true">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <span key={day}>{day}</span>)}
+        <div className="split">
+        {/* Trend: workouts per week over the same 13 weeks as the calendar. */}
+        <div className="card stack">
+          <div className="chart-head">
+            <div className="stack-sm">
+              <span className="note">Last 13 weeks</span>
+              <span className="chart-total">{totalWorkouts}</span>
+              <span className="muted">workouts · {activeDays} active days</span>
             </div>
-            <div className="activity-squares" role="group" aria-label="Workout days, Sunday through Saturday in each column">
-              {days.map((day) => {
-                const count = counts[day.date] ?? 0
-                const label = `${day.date}: ${count} logged workout${count === 1 ? '' : 's'}`
-                return <button key={day.date} type="button"
-                  className={`activity-square activity-level-${Math.min(count, 3)}`}
-                  disabled={day.isFuture} title={day.isFuture ? `${day.date}: future day` : label}
-                  aria-label={day.isFuture ? `${day.date}: future day` : label}
-                  aria-pressed={selectedDate === day.date}
-                  onClick={() => setSelectedDate(day.date)} />
-              })}
+            <span className="pill">{weeklyCounts[weeklyCounts.length - 1]} this week</span>
+          </div>
+          <WeeklyChart weeks={weeklyCounts} />
+        </div>
+
+        {/* Calendar: one column per week, Sunday to Saturday. Select a day to see its sessions. */}
+        <div className="card stack">
+          <h2 className="section-title">Workout days</h2>
+          <div className="calendar-scroll">
+            <div className="calendar">
+              <div className="calendar-weekdays" aria-hidden="true">
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <span key={index}>{day}</span>)}
+              </div>
+              <div className="calendar-squares" role="group" aria-label="Workout days, Sunday through Saturday in each column">
+                {days.map((day) => {
+                  const count = counts[day.date] ?? 0
+                  const label = `${day.date}: ${count} logged workout${count === 1 ? '' : 's'}`
+                  return <button key={day.date} type="button"
+                    className={`activity-square activity-level-${Math.min(count, 3)}`}
+                    disabled={day.isFuture} title={day.isFuture ? `${day.date}: future day` : label}
+                    aria-label={day.isFuture ? `${day.date}: future day` : label}
+                    aria-pressed={selectedDate === day.date}
+                    onClick={() => setSelectedDate(day.date)} />
+                })}
+              </div>
             </div>
           </div>
+          <div className="legend" aria-label="Color legend">
+            <span>Less</span>
+            {[0, 1, 2, 3].map((count) => <span key={count}>
+              <i className={`activity-square activity-level-${count}`} aria-hidden="true" />
+            </span>)}
+            <span>More</span>
+          </div>
         </div>
-        <div className="activity-legend" aria-label="Color legend">
-          <span>Workouts per day:</span>
-          {[0, 1, 2, 3].map((count) => <span key={count}>
-            <i className={`activity-square activity-level-${count}`} aria-hidden="true" />
-            {count === 3 ? '3+' : count}
-          </span>)}
         </div>
-        {selectedDate && <div className="activity-day-detail" aria-live="polite">
-          <h3>{selectedDate}</h3>
-          {selectedWorkouts.length === 0 ? <p>No workouts logged this day.</p> : <ul>
+
+        {selectedDate && <div className="card stack" aria-live="polite">
+          <h3 className="section-title">{selectedDate}</h3>
+          {selectedWorkouts.length === 0 ? <p className="muted">No workouts logged this day.</p> : <ul className="row-list">
             {selectedWorkouts.map((workout) => <li key={workout.id}>
-              <button type="button" disabled={isBusy} onClick={() => onOpenWorkout(workout.id)}>
-                Open {workout.name}
+              <button type="button" className="row" disabled={isBusy} onClick={() => onOpenWorkout(workout.id)}>
+                <span className="icon-chip"><IconDumbbell /></span>
+                <span className="row-main"><span className="row-title">{workout.name}</span>
+                  <span className="row-subtitle">Open workout</span></span>
               </button>
             </li>)}
           </ul>}
         </div>}
       </>}
-
       </>}
 
       {view === 'dashboard' && <>
-      {isLoadingSummary ? <p role="status">Updating statistics…</p> : summaryError ? (
-        <div role="alert"><p className="save-error">Statistics unavailable: {summaryError}</p>
-          <button type="button" onClick={() => setRetry((previous) => previous + 1)}>Retry statistics</button>
+      {isLoadingSummary ? <p className="status" role="status">Updating statistics…</p> : summaryError ? (
+        <div className="stack-sm" role="alert"><p className="error">Statistics unavailable: {summaryError}</p>
+          <button type="button" className="button-link" onClick={() => setRetry((previous) => previous + 1)}>Retry statistics</button>
         </div>
       ) : summary && <>
-        <div className="activity-stats">
-          <div><span>Current streak</span><strong>{summary.current_streak_days} days</strong></div>
-          <div><span>Weekly workouts</span><strong>{summary.workouts_this_week} / {summary.weekly_goal}</strong>
-            <progress aria-label="Weekly workout goal" max={summary.weekly_goal}
-              value={Math.min(summary.workouts_this_week, summary.weekly_goal)} />
-            <span>{summary.weekly_goal_met ? 'Goal reached!' : 'Keep going'}</span>
+        {/* Three headline numbers, each with an icon, a big value, and a short label. */}
+        <div className="stat-grid">
+          <div className="stat-tile">
+            <span className="icon-chip"><IconDumbbell /></span>
+            <span className="stat-value">{summary.workouts_this_week}<small>/{summary.weekly_goal}</small></span>
+            <span className="stat-label">Workouts this week</span>
           </div>
-          <div><span>Sets this week</span><strong>{summary.sets_this_week}</strong></div>
-          <div><span>Cardio this week</span><strong>{summary.cardio_minutes_this_week} min</strong></div>
+          <div className="stat-tile">
+            <span className="icon-chip"><IconFlame /></span>
+            <span className="stat-value">{summary.current_streak_days}</span>
+            <span className="stat-label">Day streak</span>
+          </div>
+          <div className="stat-tile">
+            <span className="icon-chip"><IconLayers /></span>
+            <span className="stat-value">{summary.sets_this_week}</span>
+            <span className="stat-label">Sets this week</span>
+          </div>
         </div>
-        <p className="activity-note">Week starts {summary.week_start}. Weekly totals and streaks use the server’s calendar.
-          Streaks include yesterday if you have not logged a workout today.</p>
-        <form className="activity-goal" onSubmit={handleGoalSave}>
-          <label htmlFor="weekly-goal">Weekly workout goal</label>
-          <input id="weekly-goal" type="number" min="1" max="7" step="1" required
-            value={goal} disabled={isSavingGoal} onChange={(event) => {
-              setGoal(event.target.value)
-              setGoalMessage(null)
-            }} />
-          <button type="submit" disabled={isSavingGoal}>{isSavingGoal ? 'Saving…' : 'Save goal'}</button>
-          {goalError && <p className="save-error" role="alert">{goalError}</p>}
-          {goalMessage && <p role="status">{goalMessage}</p>}
-        </form>
-        <h3>Personal bests</h3>
-        <p className="activity-note">Heaviest recorded weight per exercise; values use the units originally entered.</p>
-        {summary.personal_bests.length === 0 ? <p>No weighted sets logged yet.</p> : (
-          <ul className="activity-bests">{summary.personal_bests.map((best) => (
-            <li key={best.exercise}><span>{best.exercise}</span><strong>{best.max_weight}</strong></li>
-          ))}</ul>
-        )}
+
+        <div className="split">
+        {/* Weekly goal: progress bar, cardio total, and the form to change the goal. */}
+        <div className="card stack">
+          <div className="goal-head">
+            <h2 className="section-title">Weekly goal</h2>
+            <span className={summary.weekly_goal_met ? 'accent-text' : 'muted'}>
+              {summary.weekly_goal_met ? 'Goal reached' : `${summary.weekly_goal - summary.workouts_this_week} to go`}
+            </span>
+          </div>
+          <div className="progress" role="progressbar" aria-label="Weekly workout goal"
+            aria-valuemin={0} aria-valuemax={summary.weekly_goal}
+            aria-valuenow={Math.min(summary.workouts_this_week, summary.weekly_goal)}>
+            <div className="progress-fill"
+              style={{ width: `${Math.min(100, (summary.workouts_this_week / summary.weekly_goal) * 100)}%` }} />
+          </div>
+          <p className="muted">{summary.cardio_minutes_this_week} cardio minutes this week · week starts {summary.week_start}</p>
+          <form className="goal-form" onSubmit={handleGoalSave}>
+            <div className="field">
+              <label htmlFor="weekly-goal">Workouts per week (1–7)</label>
+              <input id="weekly-goal" type="number" inputMode="numeric" min="1" max="7" step="1" required
+                value={goal} disabled={isSavingGoal} onChange={(event) => {
+                  setGoal(event.target.value)
+                  setGoalMessage(null)
+                }} />
+            </div>
+            <button type="submit" className="button-secondary" disabled={isSavingGoal}>{isSavingGoal ? 'Saving…' : 'Save goal'}</button>
+          </form>
+          {goalError && <p className="error" role="alert">{goalError}</p>}
+          {goalMessage && <p className="status" role="status">{goalMessage}</p>}
+          <p className="note">Streaks include yesterday if you have not logged a workout today.</p>
+        </div>
+
+        {/* Personal bests: heaviest recorded weight per exercise. */}
+        <div className="card stack">
+          <div className="stack-sm">
+            <h2 className="section-title">Personal bests</h2>
+            <p className="note">Heaviest recorded weight per exercise, in {weightUnit}.</p>
+          </div>
+          {summary.personal_bests.length === 0 ? <p className="muted">No weighted sets logged yet.</p> : (
+            <ul className="row-list">{summary.personal_bests.map((best) => (
+              <li key={best.exercise} className="row">
+                <span className="icon-chip"><IconTrophy /></span>
+                <span className="row-main"><span className="row-title">{best.exercise}</span></span>
+                <span className="row-value accent-text">{best.max_weight} {weightUnit}</span>
+              </li>
+            ))}</ul>
+          )}
+        </div>
+        </div>
       </>}
       </>}
     </section>

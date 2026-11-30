@@ -32,31 +32,39 @@ export default function CreateExercise({ onCreated }: { onCreated: (exercise: Ex
     }
   }
 
-  if (!isOpen) return <button className="text-action" type="button" onClick={() => setIsOpen(true)}>
-    + Create exercise
+  if (!isOpen) return <button className="button-link" type="button" onClick={() => setIsOpen(true)}>
+    + Create a new exercise
   </button>
 
-  return <form className="create-exercise" onSubmit={handleSubmit} aria-labelledby="new-exercise-heading">
-    <h3 id="new-exercise-heading">Create exercise</h3>
-    <p className="field-hint">New exercises are added to the shared catalog and are available to all users.</p>
-    <label htmlFor="new-exercise-name">Exercise name</label>
-    <input id="new-exercise-name" required value={name} disabled={isSaving}
-      placeholder="e.g. Bulgarian split squat" onChange={(event) => setName(event.target.value)} />
-    <label htmlFor="new-exercise-type">Type</label>
-    <select id="new-exercise-type" value={type} disabled={isSaving}
-      onChange={(event) => setType(event.target.value as 'strength' | 'cardio')}>
-      <option value="strength">Strength — reps and weight</option>
-      <option value="cardio">Cardio — duration</option>
-    </select>
-    <label htmlFor="new-exercise-muscle">Muscle group (optional)</label>
-    <input id="new-exercise-muscle" value={muscleGroup} disabled={isSaving}
-      placeholder="e.g. Legs" onChange={(event) => setMuscleGroup(event.target.value)} />
-    {error && <p className="save-error" role="alert">{error}</p>}
+  return <form className="card stack" onSubmit={handleSubmit} aria-labelledby="new-exercise-heading">
+    <div className="stack-sm">
+      <h3 id="new-exercise-heading" className="section-title">Create exercise</h3>
+      <p className="note">New exercises are added to the shared catalog and are available to all users.</p>
+    </div>
+    <div className="field">
+      <label htmlFor="new-exercise-name">Exercise name</label>
+      <input id="new-exercise-name" required value={name} disabled={isSaving}
+        placeholder="e.g. Bulgarian split squat" onChange={(event) => setName(event.target.value)} />
+    </div>
+    <div className="field">
+      <label htmlFor="new-exercise-type">Type</label>
+      <select id="new-exercise-type" value={type} disabled={isSaving}
+        onChange={(event) => setType(event.target.value as 'strength' | 'cardio')}>
+        <option value="strength">Strength — reps and weight</option>
+        <option value="cardio">Cardio — duration</option>
+      </select>
+    </div>
+    <div className="field">
+      <label htmlFor="new-exercise-muscle">Muscle group (optional)</label>
+      <input id="new-exercise-muscle" value={muscleGroup} disabled={isSaving}
+        placeholder="e.g. Legs" onChange={(event) => setMuscleGroup(event.target.value)} />
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
     <div className="form-actions">
-      <button className="primary-action" type="submit" disabled={isSaving || !name.trim()}>
-        {isSaving ? 'Creating…' : 'Create and select'}
+      <button className="button-primary" type="submit" disabled={isSaving || !name.trim()}>
+        {isSaving ? 'Saving…' : 'Create and select'}
       </button>
-      <button type="button" disabled={isSaving} onClick={() => {
+      <button className="button-secondary" type="button" disabled={isSaving} onClick={() => {
         setIsOpen(false)
         setName('')
         setMuscleGroup('')
