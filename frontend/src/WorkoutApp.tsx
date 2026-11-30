@@ -1,9 +1,13 @@
+import CreateExercise from './CreateExercise'
+import ActivityBoard from './ActivityBoard'
 // Main workout screen: create sessions, browse history, and log strength/cardio sets.
 import { useEffect, useState } from 'react'
 import { createWorkout, addWorkoutSet, getWorkouts, getWorkout, getExercises, type Workout, type WorkoutDetail, type Exercise} from './api'
 
 // Mounted by App after login. State setters ask React to rerender with updated values.
 function WorkoutApp() {
+// Keep drafts and loaded workouts in this parent while switching between views.
+const [activeTab, setActiveTab] = useState<'dashboard' | 'workouts' | 'activity'>('dashboard')
 // New-workout form: name, visibility, save progress, and its own error message.
 const [workoutName, setWorkoutName] = useState("")
 const [isWorkoutFormOpen, setIsWorkoutFormOpen] = useState(false)
@@ -28,6 +32,8 @@ const [weight, setWeight] = useState('')
 const [duration, setDuration] = useState('')
 const [isAddingSet, setIsAddingSet] = useState(false)
 const [setError, setSetError] = useState<string | null>(null)
+// Set saves change summary totals even when the workout history array stays the same.
+const [summaryRefreshKey, setSummaryRefreshKey] = useState(0)
 
 // Derived value: find the selected exercise rather than storing another copy in state.
 const selectedExercise = exercises.find(
@@ -91,6 +97,7 @@ async function handleSaveWorkout (){
 }
 // Clear the previous selection and inputs, then fetch this workout’s saved sets.
 async function handleOpenWorkout(id: number) {
+  setActiveTab('workouts')
   setIsLoadingDetail(true)
   setDetailError(null)
   setSelectedWorkout(null)
@@ -196,6 +203,7 @@ async function handleAddSet() {
         )
     
         // Clear numeric inputs only after success; failures keep the user’s entries.
+        setSummaryRefreshKey((previous) => previous + 1)
         setReps('')
         setWeight('')
         setDuration('')
@@ -214,17 +222,40 @@ return (
       {/* Intro text and the button that opens the new-workout form. */}
       <header className="dashboard-header">
         <div>
-          <p className='greeting'>Let's get moving </p>
-          <h1>Your fitness dashboard</h1>
+          <p className='greeting'>Training log</p>
+          <h1>{activeTab === 'dashboard' ? 'Overview' : activeTab === 'workouts' ? 'Workouts' : 'Activity'}</h1>
+          <p className="page-description">{activeTab === 'dashboard' ? 'Weekly totals and training records.' : activeTab === 'workouts' ? 'Manage sessions and record your sets.' : 'Your workout history by day.'}</p>
         </div>
         <button 
           type="button" 
           className="start-workout-button"
-          onClick={() => setIsWorkoutFormOpen(true)}
+          onClick={() => {
+            setActiveTab('workouts')
+            setIsWorkoutFormOpen(true)
+          }}
           >
           Start Workout
         </button>
       </header>
+      {/* Native navigation buttons work with keyboard Tab/Enter as well as clicks. */}
+      <nav className="dashboard-tabs" aria-label="Dashboard sections">
+        {(['dashboard', 'workouts', 'activity'] as const).map((tab) => (
+          <button key={tab} type="button" aria-current={activeTab === tab ? 'page' : undefined}
+            onClick={() => setActiveTab(tab)}>
+            {tab === 'dashboard' ? 'Dashboard' : tab === 'workouts' ? 'Workouts' : 'Activity'}
+          </button>
+        ))}
+      </nav>
+
+      {/* Keep the board mounted so its selected day and goal draft survive navigation. */}
+      <div hidden={activeTab === 'workouts'}>
+        <ActivityBoard workouts={workouts} isLoadingWorkouts={isLoadingWorkouts}
+          workoutsError={workoutsError} refreshKey={summaryRefreshKey}
+          onOpenWorkout={handleOpenWorkout} isBusy={isLoadingDetail || isAddingSet}
+          view={activeTab === 'activity' ? 'activity' : 'dashboard'} />
+      </div>
+
+      <div hidden={activeTab !== 'workouts'} aria-label="Workouts">
       {/* && shows the form only when its state is true. */}
       {isWorkoutFormOpen && (
         <section className="workout-form">
@@ -293,7 +324,11 @@ return (
             <select 
             id='exercise'
             value={selectedExerciseId}
-            onChange={(event) => setSelectedExerciseId(event.target.value)}
+            disabled={isAddingSet}
+            onChange={(event) => {
+              setSelectedExerciseId(event.target.value)
+              setSetError(null)
+            }}
             >
               <option value="">Choose an exercise</option>
 
@@ -316,7 +351,7 @@ return (
               onChange={(event) => setReps(event.target.value)}
               />
 
-              <label htmlFor='set-weight'>Weight (kg)</label>
+              <label htmlFor='set-weight'>Weight (kg, optional)</label>
               <input
               id='set-weight'
               type='number'
@@ -345,6 +380,17 @@ return (
         </div>
       )}
       
+      <CreateExercise onCreated={(exercise) => {
+        setExercises((current) => [...current.filter((item) => item.id !== exercise.id), exercise]
+          .sort((a, b) => a.name.localeCompare(b.name)))
+        setSelectedExerciseId(String(exercise.id))
+        setExercisesError(null)
+        setReps('')
+        setWeight('')
+        setDuration('')
+        setSetError(null)
+      }} />
+
       {/* These messages belong to adding a set, not creating the overall workout. */}
       {setError && (
         <p className='save-error' role='alert'>
@@ -401,7 +447,9 @@ return (
         </section>
       ) : null}
 
-      {/* History stays visible whether the new-workout form or detail panel is open. */}
+
+
+      {/* The Workouts tab groups history, new sessions, and the set logger. */}
       <section className="workout-history">
         <h2>Workout history</h2>
 
@@ -434,6 +482,7 @@ return (
           </ul>
         )}
       </section>
+      </div>
     </main>
   )
 }

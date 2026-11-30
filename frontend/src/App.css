@@ -2,7 +2,7 @@
    var(--name) reads shared theme settings from index.css. */
 /* Main content: inside spacing and left-aligned text. */
 .dashboard {
-  padding: 32px;
+  padding: 32px 0;
   text-align: left;
 }
 
@@ -61,7 +61,7 @@
   padding: 0;
   margin: 16px 0 0;
   display: grid;
-  grid-template: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 16px;
 }
 
@@ -189,4 +189,142 @@
   color: var(--text-h);
   font: inherit;
   cursor: pointer;
+}
+
+/* Activity calendar: seven rows make each column one Sunday-to-Saturday week. */
+.activity-board {
+  margin-top: 32px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.activity-heading { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.activity-heading p, .activity-heading > span, .activity-note { font-size: 14px; }
+.activity-scroll { overflow-x: auto; padding: 20px 4px 8px; }
+.activity-calendar { display: flex; gap: 10px; width: max-content; }
+.activity-weekdays { display: grid; grid-template-rows: repeat(7, 20px); gap: 5px; font-size: 11px; line-height: 20px; }
+.activity-squares { display: grid; grid-template-rows: repeat(7, 20px); grid-auto-flow: column; grid-auto-columns: 20px; gap: 5px; }
+.activity-square { display: inline-block; box-sizing: border-box; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+.activity-level-0 { background: var(--code-bg); }
+.activity-level-1 { background: #86efac; }
+.activity-level-2 { background: #22c55e; }
+.activity-level-3 { background: #15803d; }
+.activity-square[aria-pressed="true"] { outline: 2px solid var(--text-h); outline-offset: 1px; }
+.activity-square:disabled { opacity: 0.25; cursor: default; }
+.activity-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; margin-top: 12px; }
+.activity-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.activity-legend i { cursor: default; }
+.activity-day-detail { margin-top: 20px; }
+.activity-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 24px 0 12px; }
+.activity-stats > div { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.activity-stats strong { font-size: 24px; color: var(--text-h); }
+.activity-stats span { font-size: 14px; }
+.activity-stats progress { width: 100%; accent-color: #15803d; }
+.activity-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+.activity-goal input { width: 76px; padding: 8px; font: inherit; color: var(--text-h); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+.activity-board button:not(.activity-square) { padding: 8px 12px; font: inherit; color: var(--text-h); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.activity-bests { list-style: none; padding: 0; }
+.activity-bests li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+@media (max-width: 600px) {
+  .activity-board { padding: 16px; }
+}
+
+/* Section navigation keeps the overview, logger, and calendar on separate screens. */
+.dashboard-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+}
+.dashboard-tabs button {
+  flex: 1;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.dashboard-tabs button[aria-current="page"] {
+  background: #2563eb;
+  color: white;
+  font-weight: 600;
+}
+.dashboard-tabs button:hover:not([aria-current]) {
+  background: var(--bg);
+  color: var(--text-h);
+}
+@media (max-width: 600px) {
+  .dashboard-tabs { gap: 4px; }
+  .dashboard-tabs button { padding: 10px 6px; font-size: 14px; }
+}
+
+/* Flat surfaces and compact typography keep the focus on the training records. */
+.workout-form, .workout-detail, .workout-card, .activity-board {
+  background: var(--surface);
+  border-radius: 8px;
+}
+.dashboard-header { padding: 12px 0 24px; border-bottom: 1px solid var(--border); }
+.dashboard-header h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.8px; }
+.greeting { color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.page-description { margin-top: 8px; font-size: 14px; }
+.start-workout-button { border-radius: 6px; padding: 11px 18px; font-size: 14px; }
+.start-workout-button:hover { background: #1d4ed8; }
+.account-bar { padding: 20px 0 0; font-size: 12px; }
+.account-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; min-width: 0; }
+.app-wordmark { color: var(--text-h); font-weight: 650; text-transform: uppercase; letter-spacing: 1px; }
+.account-bar button { font-size: 12px; padding: 6px 12px; border-radius: 5px; background: var(--surface); }
+.dashboard-tabs { max-width: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 0; gap: 24px; margin-top: 12px; }
+.dashboard-tabs button { flex: 0 1 auto; padding: 14px 4px; border-radius: 0; border-bottom: 2px solid transparent; font-size: 14px; }
+.dashboard-tabs button[aria-current="page"] { background: transparent; color: var(--text-h); border-bottom-color: #2563eb; font-weight: 650; }
+.dashboard-tabs button:hover:not([aria-current]) { background: transparent; color: var(--text-h); }
+.activity-board { margin-top: 24px; padding: 24px; }
+.activity-heading h2 { font-size: 20px; font-weight: 600; }
+.activity-heading > span { font-size: 12px; }
+.activity-stats > div { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 6px; }
+.activity-stats strong { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.activity-stats span { font-size: 13px; }
+.activity-note, .field-hint { font-size: 12px; line-height: 1.7; color: var(--text); }
+.activity-goal { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 18px 0; }
+.activity-goal label { font-size: 14px; }
+.activity-scroll { margin-top: 12px; }
+.activity-bests li { font-size: 14px; padding: 12px 0; }
+.activity-bests strong { color: var(--text-h); }
+.workout-history { margin-top: 28px; }
+.workout-history > h2 { font-size: 20px; }
+.workout-card { display: flex; flex-direction: column; align-items: flex-start; padding: 20px; }
+.workout-card h3 { font-size: 17px; overflow-wrap: anywhere; }
+.workout-card button { font-size: 13px; border-radius: 5px; }
+.workout-form input, .workout-detail input, .workout-detail select { display: block; border-radius: 5px; background: var(--surface-soft); min-height: 42px; font-size: 14px; }
+.workout-form label, .workout-detail label { font-size: 13px; color: var(--text-h); }
+.workout-form button, .workout-detail button, .activity-board button:not(.activity-square) { font-size: 13px; border-radius: 5px; }
+.workout-detail > ul { list-style: none; padding: 0; }
+.workout-detail > ul li { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.workout-detail > ul li strong { color: var(--text-h); }
+.create-exercise { max-width: 520px; margin: 20px 0; padding: 20px; border: 1px solid var(--border); background: var(--surface-soft); border-radius: 6px; }
+.create-exercise h3 { margin: 0 0 8px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.workout-detail .primary-action { background: #2563eb; color: white; border-color: #2563eb; }
+.workout-detail .text-action { display: block; padding: 8px 0; border: 0; color: #2563eb; background: transparent; text-align: left; }
+.auth-page { width: 100%; max-width: 500px; padding-top: 8vh; }
+.auth-card { padding: 28px; }
+.auth-card h1 { font-size: 28px; font-weight: 650; margin: 12px 0 24px; }
+.auth-card input { max-width: none; }
+.auth-card button[type="submit"] { background: #2563eb; color: white; border-color: #2563eb; }
+.save-error { font-size: 14px; }
+@media (prefers-color-scheme: dark) { .save-error { color: #fca5a5; } .workout-detail .text-action { color: #93c5fd; } }
+@media (max-width: 600px) {
+  .dashboard { padding: 24px 0; }
+  .account-bar { padding: 16px 0 0; }
+  .account-identity { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .dashboard-header { gap: 18px; }
+  .activity-board, .workout-form, .workout-detail { padding: 16px; }
+  .activity-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .activity-stats strong { font-size: 24px; }
+  .dashboard-tabs { gap: 20px; }
+  .create-exercise { padding: 14px; }
 }

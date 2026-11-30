@@ -60,7 +60,10 @@ export default function App() {
   return <>
     {/* Show the signed-in email and logout action above the existing dashboard. */}
     <div className="dashboard account-bar">
-      <span>{session.user.email}</span>
+      <div className="account-identity">
+        <span className="app-wordmark">Training log</span>
+        <span>{session.user.email}</span>
+      </div>
       <button type="button" disabled={isLoggingOut} onClick={handleLogout}>
         {isLoggingOut ? 'Logging out…' : 'Log out'}
       </button>

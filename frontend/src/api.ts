@@ -127,3 +127,38 @@ export function addWorkoutSet(workoutId: number, set: NewSet) {
     body: JSON.stringify(set),
   })
 }
+// Dashboard statistics are calculated by the backend for the signed-in user.
+export type WorkoutSummary = {
+  week_start: string
+  workouts_this_week: number
+  weekly_goal: number
+  weekly_goal_met: boolean
+  sets_this_week: number
+  cardio_minutes_this_week: number
+  current_streak_days: number
+  personal_bests: { exercise: string; max_weight: number }[]
+}
+
+export function getSummary() {
+  return request<WorkoutSummary>('/api/summary')
+}
+
+// Only send the field being edited; the backend supplies the authenticated user ID.
+export function updateWeeklyGoal(weekly_goal: number) {
+  return request<{ weekly_goal: number }>('/api/profile', {
+    method: 'PATCH',
+    body: JSON.stringify({ weekly_goal }),
+  })
+}
+
+// Exercises are shared catalog entries. Creating one requires a logged-in session.
+export function createExercise(exercise: {
+  name: string
+  type: 'strength' | 'cardio'
+  muscle_group?: string
+}) {
+  return request<Exercise>('/api/exercises', {
+    method: 'POST',
+    body: JSON.stringify(exercise),
+  })
+}
