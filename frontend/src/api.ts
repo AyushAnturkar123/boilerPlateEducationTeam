@@ -144,6 +144,21 @@ export function getSummary() {
 }
 
 // Only send the field being edited; the backend supplies the authenticated user ID.
+// The user's settings. The backend returns defaults (lb, goal 3) if none were ever saved.
+export type WeightUnit = 'lb' | 'kg'
+export type Profile = {
+  user_id: string
+  display_name: string | null
+  body_weight: number | null
+  weight_unit: WeightUnit
+  weekly_goal: number
+  updated_at: string | null
+}
+
+export function getProfile() {
+  return request<Profile>('/api/profile')
+}
+
 export function updateWeeklyGoal(weekly_goal: number) {
   return request<{ weekly_goal: number }>('/api/profile', {
     method: 'PATCH',

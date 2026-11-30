@@ -1,330 +1,554 @@
-/* Component styles: selectors match className values in the React files.
-   var(--name) reads shared theme settings from index.css. */
-/* Main content: inside spacing and left-aligned text. */
-.dashboard {
-  padding: 32px 0;
+/* Component styles. Every value comes from the design tokens in index.css,
+   so spacing, color, and corners stay consistent across the whole app. */
+
+/* ---------- Shared building blocks ---------- */
+
+/* A card is the main surface for every section. */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: var(--s4);
+}
+
+/* Stack children vertically with consistent gaps. */
+.stack { display: flex; flex-direction: column; gap: var(--s4); }
+.stack-sm { display: flex; flex-direction: column; gap: var(--s2); }
+
+.section-title { font-size: var(--fs-md); font-weight: 600; }
+.muted { color: var(--muted); font-size: var(--fs-sm); }
+.note { color: var(--muted); font-size: var(--fs-xs); }
+.accent-text { color: var(--accent); }
+
+/* Errors always appear in red directly under what they belong to. */
+.error { color: var(--danger); font-size: var(--fs-sm); }
+.status { color: var(--muted); font-size: var(--fs-sm); }
+
+/* Primary action: full-width green pill with dark text and a soft glow. */
+.button-primary {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s3) var(--s6);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  box-shadow: var(--glow);
+  transition: background var(--ease), transform var(--ease);
+}
+.button-primary:hover:not(:disabled) { background: var(--accent-press); }
+.button-primary:active:not(:disabled) { transform: scale(0.98); }
+.button-primary:disabled { box-shadow: none; }
+
+/* Secondary action: outlined pill. */
+.button-secondary {
+  min-height: 44px;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition: border-color var(--ease);
+}
+.button-secondary:hover:not(:disabled) { border-color: var(--muted); }
+
+/* Text-only action in the accent color (links like "Create an account"). */
+.button-link {
+  padding: var(--s1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 500;
   text-align: left;
 }
+.button-link:hover:not(:disabled) { color: var(--accent-press); }
 
-/* Flex places text and action in a row, with wrapping when space runs out. */
-.dashboard-header{
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-/* Muted introductory text above the page title. */
-.greeting {
-  color: #64748b;
-  font-size: 16px;
-  margin-bottom: 8px;
-}
-/* A space selects h1 elements inside this header; reset their global margins. */
-.dashboard-header h1{
-  margin: 0;
-  font-size: 32px;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
-}
-/* Primary action: blue background, white text, rounded corners. */
-.start-workout-button {
-  background-color: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  padding: 12px 20px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-/* Shared error appearance; the JSX supplies role="alert" for screen readers. */
-.save-error {
-  color: #dc2626;
-  margin: 12px 0;
-}
-
-/* The :disabled state makes unavailable form actions look inactive. */
-.workout-form button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Margin separates history from the preceding content. */
-.workout-history {
-  margin-top: 40px;
-}
-
-/* Remove list bullets/indentation, enable grid layout, and space the cards apart. */
-.workout-list {
-  list-style: none;
-  padding: 0;
-  margin: 16px 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 16px;
-}
-
-/* Card padding is inside the outline; border-radius rounds its corners. */
-.workout-card {
-  padding: 20px;
+/* Round icon-only button (log out, close). Needs an aria-label in the JSX. */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   border: 1px solid var(--border);
-  border-radius: 16px;
-}
-
-/* Card titles use a theme color defined in index.css. */
-.workout-card h3 {
-  margin: 0 0 8px;
-  color: var(--text-h);
-}
-
-/* Dates are smaller secondary text. */
-.workout-card p {
-  margin: 0;
+  border-radius: var(--r-pill);
+  background: var(--raised);
   color: var(--text);
-  font-size: 14px;
+  transition: border-color var(--ease);
+}
+.icon-button:hover:not(:disabled) { border-color: var(--muted); }
+
+/* Small green-tinted circle that holds an icon. */
+.icon-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
-/* The selected workout is displayed inside its own outlined panel. */
-.workout-detail {
-  margin-top: 32px;
-  padding: 24px;
+/* ---------- Forms ---------- */
+
+.field { display: flex; flex-direction: column; gap: var(--s2); }
+.field label { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.field input,
+.field select {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s3) var(--s4);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--r-input);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-md);
+  transition: border-color var(--ease);
+}
+.field input::placeholder { color: var(--muted); }
+/* Replace the browser's dropdown arrow with a muted chevron that matches the icons. */
+.field select {
+  appearance: none;
+  padding-right: var(--s8);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239a9ca3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--s4) center;
+}
+.field input:focus,
+.field select:focus { border-color: var(--accent); outline: none; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.form-actions { display: flex; flex-direction: column; gap: var(--s2); }
+
+/* ---------- Simple full-screen messages (setup needed, loading) ---------- */
+
+.screen-message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s3);
+  padding: var(--s8) 0;
 }
 
+/* ---------- Login ---------- */
 
-/* Container for the new-workout name and save/cancel actions. */
-.workout-form {
-  margin-top: 24px;
-  padding: 24px;
+.auth-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s8);
+  padding: var(--s8) 0;
+}
+.brand { display: flex; align-items: center; gap: var(--s3); }
+.brand-name { font-size: var(--fs-lg); font-weight: 600; }
+.auth-intro { display: flex; flex-direction: column; gap: var(--s2); }
+.auth-intro h1 { font-size: var(--fs-xl); }
+.auth-switch { display: flex; justify-content: center; align-items: center; gap: var(--s2); }
+
+/* ---------- Header after login ---------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s6) 0 var(--s4);
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.app-header-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.app-header-email {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Main screen ---------- */
+
+.dashboard { display: flex; flex-direction: column; gap: var(--s6); }
+.hero { display: flex; flex-direction: column; gap: var(--s2); }
+.hero h1 { font-size: var(--fs-xl); }
+
+/* Segmented pill control for the three sections. */
+.segmented {
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--r-pill);
+  background: var(--card);
 }
-
-/* Commas share styles across selectors; block labels occupy their own line. */
-.workout-form label,
-.workout-detail label {
-  display: block;
-  margin: 16px 0 6px;
+.segmented button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition: background var(--ease), color var(--ease);
+}
+.segmented button:hover:not([aria-current]) { color: var(--text); }
+.segmented button[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
-/* Fields shrink with their container up to 400px; border-box includes borders and padding in the width. */
-.workout-form input,
-.workout-detail input,
-.workout-detail select {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 400px;
-  padding: 12px;
+/* ---------- Stat tiles ---------- */
+
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s4) var(--s3);
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text-h);
-  font: inherit;
+  border-radius: var(--r-card);
 }
+.stat-value {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-value small { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.stat-label { color: var(--muted); font-size: var(--fs-xs); }
 
-/* Secondary actions share typography and light/dark theme colors. */
-.workout-form button,
-.workout-detail button,
-.workout-card button {
-  margin-top: 16px;
-  padding: 10px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text-h);
-  font: inherit;
-  cursor: pointer;
+/* Weekly goal progress bar. */
+.progress {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  overflow: hidden;
 }
+.progress-fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+}
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.goal-form { display: flex; align-items: flex-end; gap: var(--s3); }
+.goal-form .field { flex: 1; }
+.goal-form .button-secondary { min-height: 48px; }
 
-/* + selects a button immediately after another button, spacing Save and Cancel. */
-.workout-form button + button {
-  margin-left: 8px;
-}
+/* ---------- List rows (workouts, sets, personal bests) ---------- */
 
-/* Disabled feedback for all dashboard buttons, including the set logger. */
-.dashboard button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Keyboard focus uses an outline, which does not move surrounding elements. */
-.dashboard input:focus-visible,
-.dashboard select:focus-visible,
-.dashboard button:focus-visible {
-  outline: 3px solid #2563eb;
-  outline-offset: 3px;
-}
-/* Keep the login page narrow and centered. */
-.auth-page {
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-/* Override the global heading size for the login card. */
-.auth-card h1 {
-  font-size: 32px;
-  line-height: 1.2;
-}
-
-/* Email and logout wrap onto new lines on small screens; long emails can break. */
-.account-bar {
+.row-list { display: flex; flex-direction: column; gap: var(--s2); }
+.row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 0;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s3);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-input);
+  color: var(--text);
+  text-align: left;
+}
+button.row { transition: border-color var(--ease); }
+button.row:hover:not(:disabled) { border-color: var(--muted); }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-title {
+  font-size: var(--fs-sm);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
+.row-subtitle { color: var(--muted); font-size: var(--fs-xs); }
+.row-value { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.row-end { color: var(--muted); display: inline-flex; }
 
-/* Match logout to the existing secondary actions. */
-.account-bar button {
-  padding: 10px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+/* ---------- Workout detail ---------- */
+
+.detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.divider { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+/* ---------- Activity chart ---------- */
+
+.chart-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
+.chart-total { font-size: var(--fs-2xl); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.chart { margin: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.chart-plot { position: relative; height: 140px; }
+.chart-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-area { fill: var(--accent-soft); }
+.chart-grid { stroke: var(--border); stroke-width: 1; }
+.chart-point {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-pill);
   background: var(--bg);
-  color: var(--text-h);
-  font: inherit;
-  cursor: pointer;
+  box-shadow: 0 0 8px rgba(139, 243, 94, 0.6);
 }
-
-/* Activity calendar: seven rows make each column one Sunday-to-Saturday week. */
-.activity-board {
-  margin-top: 32px;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-}
-.activity-heading { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.activity-heading p, .activity-heading > span, .activity-note { font-size: 14px; }
-.activity-scroll { overflow-x: auto; padding: 20px 4px 8px; }
-.activity-calendar { display: flex; gap: 10px; width: max-content; }
-.activity-weekdays { display: grid; grid-template-rows: repeat(7, 20px); gap: 5px; font-size: 11px; line-height: 20px; }
-.activity-squares { display: grid; grid-template-rows: repeat(7, 20px); grid-auto-flow: column; grid-auto-columns: 20px; gap: 5px; }
-.activity-square { display: inline-block; box-sizing: border-box; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
-.activity-level-0 { background: var(--code-bg); }
-.activity-level-1 { background: #86efac; }
-.activity-level-2 { background: #22c55e; }
-.activity-level-3 { background: #15803d; }
-.activity-square[aria-pressed="true"] { outline: 2px solid var(--text-h); outline-offset: 1px; }
-.activity-square:disabled { opacity: 0.25; cursor: default; }
-.activity-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; margin-top: 12px; }
-.activity-legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.activity-legend i { cursor: default; }
-.activity-day-detail { margin-top: 20px; }
-.activity-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 24px 0 12px; }
-.activity-stats > div { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
-.activity-stats strong { font-size: 24px; color: var(--text-h); }
-.activity-stats span { font-size: 14px; }
-.activity-stats progress { width: 100%; accent-color: #15803d; }
-.activity-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
-.activity-goal input { width: 76px; padding: 8px; font: inherit; color: var(--text-h); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
-.activity-board button:not(.activity-square) { padding: 8px 12px; font: inherit; color: var(--text-h); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
-.activity-bests { list-style: none; padding: 0; }
-.activity-bests li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-@media (max-width: 600px) {
-  .activity-board { padding: 16px; }
-}
-
-/* Section navigation keeps the overview, logger, and calendar on separate screens. */
-.dashboard-tabs {
-  display: flex;
-  gap: 8px;
-  margin-top: 28px;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--code-bg);
-}
-.dashboard-tabs button {
-  flex: 1;
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-.dashboard-tabs button[aria-current="page"] {
-  background: #2563eb;
-  color: white;
+.chart-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--fs-xs); }
+.pill {
+  padding: var(--s1) var(--s3);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-xs);
   font-weight: 600;
-}
-.dashboard-tabs button:hover:not([aria-current]) {
-  background: var(--bg);
-  color: var(--text-h);
-}
-@media (max-width: 600px) {
-  .dashboard-tabs { gap: 4px; }
-  .dashboard-tabs button { padding: 10px 6px; font-size: 14px; }
+  white-space: nowrap;
 }
 
-/* Flat surfaces and compact typography keep the focus on the training records. */
-.workout-form, .workout-detail, .workout-card, .activity-board {
-  background: var(--surface);
-  border-radius: 8px;
+/* ---------- Activity calendar ---------- */
+
+.calendar-scroll { overflow-x: auto; padding-bottom: var(--s1); }
+.calendar { display: flex; gap: var(--s2); width: max-content; }
+.calendar-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 16px);
+  gap: var(--s1);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 16px;
 }
-.dashboard-header { padding: 12px 0 24px; border-bottom: 1px solid var(--border); }
-.dashboard-header h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.8px; }
-.greeting { color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
-.page-description { margin-top: 8px; font-size: 14px; }
-.start-workout-button { border-radius: 6px; padding: 11px 18px; font-size: 14px; }
-.start-workout-button:hover { background: #1d4ed8; }
-.account-bar { padding: 20px 0 0; font-size: 12px; }
-.account-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; min-width: 0; }
-.app-wordmark { color: var(--text-h); font-weight: 650; text-transform: uppercase; letter-spacing: 1px; }
-.account-bar button { font-size: 12px; padding: 6px 12px; border-radius: 5px; background: var(--surface); }
-.dashboard-tabs { max-width: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 0; gap: 24px; margin-top: 12px; }
-.dashboard-tabs button { flex: 0 1 auto; padding: 14px 4px; border-radius: 0; border-bottom: 2px solid transparent; font-size: 14px; }
-.dashboard-tabs button[aria-current="page"] { background: transparent; color: var(--text-h); border-bottom-color: #2563eb; font-weight: 650; }
-.dashboard-tabs button:hover:not([aria-current]) { background: transparent; color: var(--text-h); }
-.activity-board { margin-top: 24px; padding: 24px; }
-.activity-heading h2 { font-size: 20px; font-weight: 600; }
-.activity-heading > span { font-size: 12px; }
-.activity-stats > div { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 6px; }
-.activity-stats strong { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.activity-stats span { font-size: 13px; }
-.activity-note, .field-hint { font-size: 12px; line-height: 1.7; color: var(--text); }
-.activity-goal { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 18px 0; }
-.activity-goal label { font-size: 14px; }
-.activity-scroll { margin-top: 12px; }
-.activity-bests li { font-size: 14px; padding: 12px 0; }
-.activity-bests strong { color: var(--text-h); }
-.workout-history { margin-top: 28px; }
-.workout-history > h2 { font-size: 20px; }
-.workout-card { display: flex; flex-direction: column; align-items: flex-start; padding: 20px; }
-.workout-card h3 { font-size: 17px; overflow-wrap: anywhere; }
-.workout-card button { font-size: 13px; border-radius: 5px; }
-.workout-form input, .workout-detail input, .workout-detail select { display: block; border-radius: 5px; background: var(--surface-soft); min-height: 42px; font-size: 14px; }
-.workout-form label, .workout-detail label { font-size: 13px; color: var(--text-h); }
-.workout-form button, .workout-detail button, .activity-board button:not(.activity-square) { font-size: 13px; border-radius: 5px; }
-.workout-detail > ul { list-style: none; padding: 0; }
-.workout-detail > ul li { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-.workout-detail > ul li strong { color: var(--text-h); }
-.create-exercise { max-width: 520px; margin: 20px 0; padding: 20px; border: 1px solid var(--border); background: var(--surface-soft); border-radius: 6px; }
-.create-exercise h3 { margin: 0 0 8px; }
-.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.workout-detail .primary-action { background: #2563eb; color: white; border-color: #2563eb; }
-.workout-detail .text-action { display: block; padding: 8px 0; border: 0; color: #2563eb; background: transparent; text-align: left; }
-.auth-page { width: 100%; max-width: 500px; padding-top: 8vh; }
-.auth-card { padding: 28px; }
-.auth-card h1 { font-size: 28px; font-weight: 650; margin: 12px 0 24px; }
-.auth-card input { max-width: none; }
-.auth-card button[type="submit"] { background: #2563eb; color: white; border-color: #2563eb; }
-.save-error { font-size: 14px; }
-@media (prefers-color-scheme: dark) { .save-error { color: #fca5a5; } .workout-detail .text-action { color: #93c5fd; } }
-@media (max-width: 600px) {
-  .dashboard { padding: 24px 0; }
-  .account-bar { padding: 16px 0 0; }
-  .account-identity { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .dashboard-header { gap: 18px; }
-  .activity-board, .workout-form, .workout-detail { padding: 16px; }
-  .activity-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .activity-stats strong { font-size: 24px; }
-  .dashboard-tabs { gap: 20px; }
-  .create-exercise { padding: 14px; }
+.calendar-squares {
+  display: grid;
+  grid-template-rows: repeat(7, 16px);
+  grid-auto-flow: column;
+  grid-auto-columns: 16px;
+  gap: var(--s1);
+}
+.activity-square {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--s1);
+}
+.activity-level-0 { background: var(--raised); }
+.activity-level-1 { background: rgba(139, 243, 94, 0.3); }
+.activity-level-2 { background: rgba(139, 243, 94, 0.6); }
+.activity-level-3 { background: var(--accent); }
+.activity-square[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+.activity-square:disabled { opacity: 0.25; cursor: default; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s3); color: var(--muted); font-size: var(--fs-xs); }
+.legend > span { display: inline-flex; align-items: center; gap: var(--s1); }
+
+/* Very narrow phones: let the three stat tiles breathe and tighten the tab pill. */
+@media (max-width: 360px) {
+  .segmented button { padding: var(--s2) var(--s1); font-size: var(--fs-xs); }
+  .field select { text-overflow: ellipsis; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-value { font-size: var(--fs-lg); }
+}
+
+/* ---------- Layout wrappers (phone: everything stacks in one column) ---------- */
+
+.page-top { display: flex; flex-direction: column; gap: var(--s6); }
+.split { display: flex; flex-direction: column; gap: var(--s4); }
+.workouts-layout { display: flex; flex-direction: column; gap: var(--s6); }
+.desktop-only { display: none; }
+.empty-panel {
+  padding: var(--s8);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-card);
+  text-align: center;
+}
+
+/* ---------- Desktop (900px and wider): use the width instead of one phone column ---------- */
+
+@media (min-width: 900px) {
+  #root {
+    max-width: calc(1120px + 2 * var(--s8));
+    padding: 0 var(--s8) var(--s8);
+  }
+  .app-header { padding: var(--s8) 0 var(--s6); }
+  .dashboard { gap: var(--s8); }
+
+  /* Greeting on the left, tab switcher on the right. */
+  .page-top { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+  .hero h1 { font-size: var(--fs-2xl); }
+  .segmented { width: 420px; flex-shrink: 0; }
+
+  /* Bigger stat tiles in one row across the page. */
+  .stat-grid { gap: var(--s4); }
+  .stat-tile { padding: var(--s6); gap: var(--s3); }
+  .stat-value { font-size: var(--fs-2xl); }
+  .stat-label { font-size: var(--fs-sm); }
+
+  /* Two cards side by side (goal + bests, chart + calendar). */
+  .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: start; }
+  .card { padding: var(--s6); }
+  .chart-plot { height: 180px; }
+  .calendar-weekdays, .calendar-squares { grid-template-rows: repeat(7, 20px); }
+  .calendar-squares { grid-auto-columns: 20px; }
+  .calendar-weekdays { line-height: 20px; }
+  .calendar-squares .activity-square { width: 20px; height: 20px; }
+
+  /* Workouts: open workout / forms on the left, history list on the right. */
+  .workouts-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s6); align-items: start; }
+  .desktop-only { display: block; }
+
+  /* Buttons don't need to span a wide card on desktop. */
+  .workouts-main > .button-primary { align-self: flex-start; width: auto; min-width: 220px; }
+  .form-actions { flex-direction: row; }
+  .form-actions .button-primary { width: auto; min-width: 180px; }
+}
+
+/* ---------- Activity tab extras ---------- */
+
+/* Four stat tiles: 2 x 2 on phones, one row on desktop. */
+.stat-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A word like "Thursday" needs a smaller size than a number to fit the tile. */
+.stat-value-text { font-size: var(--fs-lg); line-height: 1.3; }
+
+/* Selected/default day under the calendar. */
+.day-detail { padding-top: var(--s4); border-top: 1px solid var(--border); }
+
+/* Horizontal bars (workout mix): label | bar | value. */
+.bar-list { display: flex; flex-direction: column; gap: var(--s3); }
+.bar-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) 1fr auto;
+  align-items: center;
+  gap: var(--s3);
+}
+.bar-label { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; border-radius: var(--r-pill); background: var(--raised); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+.bar-value { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar-value small { color: var(--muted); font-weight: 400; }
+
+/* Vertical bars (days of the week). The busiest day is full green, the rest are dimmer. */
+.week-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s2); align-items: end; }
+.week-bar { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+.week-bar-value { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.week-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 36px;
+  height: 120px;
+  border-radius: var(--s2);
+  background: var(--raised);
+  overflow: hidden;
+}
+.week-bar-fill { display: block; width: 100%; border-radius: var(--s2); background: rgba(139, 243, 94, 0.45); }
+.week-bar-fill.is-top { background: var(--accent); }
+.week-bar-label { color: var(--muted); font-size: var(--fs-xs); }
+
+/* Activity cards: one column on phones (in source order). The desktop layout is in the media query below. */
+.activity-grid { display: flex; flex-direction: column; gap: var(--s4); }
+
+/* Recent activity: two columns of rows on desktop (set in the media query below). */
+.recent-list { display: grid; gap: var(--s2); }
+
+/* ---------- Photos ---------- */
+
+/* Small photographer credit shown over a photo (Unsplash asks for attribution as a courtesy). */
+.photo-credit {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s4);
+  z-index: 1;
+  margin: 0;
+  color: rgba(242, 242, 242, 0.7);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+}
+.photo-credit a { color: inherit; }
+a.photo-credit:hover, .photo-credit a:hover { color: var(--text); }
+
+/* Login: photo on top (phones), fading into the page background behind the form. */
+.auth-layout { flex: 1; display: flex; flex-direction: column; }
+.auth-photo {
+  position: relative;
+  height: 38vh;
+  min-height: 220px;
+  margin: 0 calc(-1 * var(--s4));
+  overflow: hidden;
+}
+.auth-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.auth-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 11, 12, 0.1) 30%, var(--bg) 100%);
+}
+.auth-layout .auth-screen { position: relative; justify-content: flex-start; padding-top: 0; margin-top: calc(-1 * var(--s8)); }
+
+/* Overview: the greeting + tabs sit on a darkened gym photo. */
+.page-top-banner {
+  position: relative;
+  justify-content: flex-end;
+  min-height: 240px;
+  /* extra top space so the photo credit never touches the heading */
+  padding: calc(var(--s8) + var(--s4)) var(--s4) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(11, 11, 12, 0.25) 0%, rgba(11, 11, 12, 0.9) 100%),
+    url('/images/banner-gym.jpg') center 45% / cover no-repeat;
+}
+.page-top-banner .muted { color: rgba(242, 242, 242, 0.8); }
+
+@media (min-width: 900px) {
+  /* Login: photo left, form right, both filling the screen height. */
+  .auth-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s8);
+    align-items: center;
+    min-height: 100svh;
+    padding: var(--s8) 0;
+  }
+  .auth-photo { height: calc(100svh - 2 * var(--s8)); margin: 0; border-radius: var(--r-card); }
+  .auth-photo::after { background: linear-gradient(180deg, rgba(11, 11, 12, 0) 50%, rgba(11, 11, 12, 0.6) 100%); }
+  .auth-layout .auth-screen { margin-top: 0; padding: 0; max-width: 420px; }
+
+  .page-top-banner { min-height: 320px; padding: var(--s8); }
+
+  .stat-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .week-bar-track { height: 160px; }
+  .recent-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Activity: chart over workout mix on the left, calendar over days of the week on the right.
+     The mix card spans two rows, so it grows to fill the space beside the taller calendar. */
+  .activity-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "chart    calendar"
+      "mix      calendar"
+      "mix      weekdays";
+    align-items: stretch;
+  }
+  .area-chart { grid-area: chart; }
+  .area-calendar { grid-area: calendar; }
+  .area-mix { grid-area: mix; }
+  .area-weekdays { grid-area: weekdays; }
+  /* Spread the mix bars out evenly when the card is taller than its content. */
+  .area-mix .bar-list { flex: 1; justify-content: space-evenly; }
 }
