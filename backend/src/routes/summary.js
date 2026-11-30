@@ -13,10 +13,11 @@ function toDateString(d) {
 
 // GET route - stats calculated from workouts
 router.get('/', async (req, res) => {
-    // 1. get all workouts
+    // 1. get all of YOUR workouts
     const {data: workouts, error} = await supabase
         .from('workouts')
-        .select('id, date, workout_sets(id, duration_min, weight, exercises(name))');
+        .select('id, date, workout_sets(id, duration_min, weight, exercises(name))')
+        .eq('user_id', req.user.id);   // only the logged-in user's workouts
     
     if (error) return res.status(500).json({error: error.message});
 

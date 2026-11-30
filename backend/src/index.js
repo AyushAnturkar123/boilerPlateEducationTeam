@@ -5,6 +5,7 @@ import exampleRouter from './routes/example.js';
 import exercisesRouter from './routes/exercises.js';
 import workoutsRouter from './routes/workouts.js';
 import summaryRouter from './routes/summary.js';
+import requireAuth from './middleware/requireAuth.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -23,11 +24,16 @@ app.get('/health', (req, res) => {
   res.json({ ok: true });
 });
 
+// GET /api/me — returns the logged-in user (needs a token)
+app.get('/api/me', requireAuth, (req, res) => {
+  res.json({ id: req.user.id, email: req.user.email });
+});
+
 // Routes
 app.use('/api/example', exampleRouter);
 app.use('/api/exercises', exercisesRouter);
-app.use('/api/workouts', workoutsRouter);
-app.use('/api/summary', summaryRouter);
+app.use('/api/workouts', requireAuth, workoutsRouter);
+app.use('/api/summary', requireAuth, summaryRouter);
 
 // 404 for anything else
 app.use((req, res) => {

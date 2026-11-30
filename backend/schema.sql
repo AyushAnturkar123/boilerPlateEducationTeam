@@ -26,6 +26,7 @@ grant select, insert, update, delete on table public.exercises to service_role;
 
 create table if not exists workouts (
   id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
   date date not null default current_date,
   notes text,
@@ -47,3 +48,6 @@ alter table workout_sets enable row level security;
 
 grant select, insert, update, delete on table public.workouts to service_role;
 grant select, insert, update, delete on table public.workout_sets to service_role;
+
+-- Speeds up "workouts for this user" lookups.
+create index if not exists workouts_user_id_idx on workouts(user_id);
