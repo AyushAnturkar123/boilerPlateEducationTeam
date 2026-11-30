@@ -159,3 +159,41 @@ To allow both local and deployed frontends, separate them with a comma:
 - **Changed `VITE_API_URL`?** Redeploy Vercel. Vite puts it into the build.
 - **Vercel build failed?** `npm run build` type-checks first, so fix any TypeScript errors shown in the build log.
 - **Seeing a CORS error?** `CORS_ORIGIN` on Render must exactly match your frontend URL.
+
+## Frontend login
+
+The frontend signs in with Supabase email/password authentication. Workout and
+summary requests automatically include the current access token. A 401 clears the
+local login; log in again to continue. No user ID is sent in workout request bodies.
+
+In `frontend/.env`, keep `VITE_API_URL=http://localhost:3000` for local use and add:
+
+```dotenv
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-publishable-key
+```
+
+Use the same Supabase project as the backend. Only the publishable key belongs in
+the frontend. Never copy the backend secret key into any `VITE_` variable. `.env`
+files remain ignored by Git. Restart Vite after changing environment variables.
+
+Run `npm install` and `npm run dev` in `backend/`, then do the same in a second
+terminal in `frontend/`. Open the frontend URL (normally `http://localhost:5173`).
+The backend must use the auth branch changes and its user-owned-workouts database
+migration must already be applied by the backend owner.
+
+To test:
+
+1. While logged out, confirm only the login form appears.
+2. Create an account, confirm its email if Supabase requires it, and log in.
+3. Create a workout and add a set. Refresh and confirm the session and workout persist.
+4. Log out; the workout screen should disappear. Log in as another user and confirm
+   the first user's workouts are not listed. Existing unowned workouts may not appear.
+5. In browser Network tools, confirm workout requests contain an Authorization
+   Bearer header (do not copy or share its value). A backend 401 returns to login.
+
+In the Vercel frontend project, configure `VITE_SUPABASE_URL`,
+`VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_URL` (the deployed backend URL), then
+redeploy. The backend must allow the deployed frontend origin through CORS. Configure
+Supabase's confirmation redirect URLs for your local and deployed frontend if email
+confirmation is enabled.
