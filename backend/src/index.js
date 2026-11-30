@@ -1,12 +1,12 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import exampleRouter from './routes/example.js';
 import exercisesRouter from './routes/exercises.js';
 import workoutsRouter from './routes/workouts.js';
 import summaryRouter from './routes/summary.js';
 import profileRouter from './routes/profile.js';
 import requireAuth from './middleware/requireAuth.js';
+import logger from './middleware/logger.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -20,6 +20,9 @@ const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
+// Print one line per request in the terminal (method, URL, status, time)
+app.use(logger);
+
 // Health check (Render uses this to know the server is up)
 app.get('/health', (req, res) => {
   res.json({ ok: true });
@@ -31,7 +34,7 @@ app.get('/api/me', requireAuth, (req, res) => {
 });
 
 // Routes
-app.use('/api/example', exampleRouter);
+// exercises: anyone can view; adding/editing/deleting needs a login (checked inside exercises.js)
 app.use('/api/exercises', exercisesRouter);
 app.use('/api/workouts', requireAuth, workoutsRouter);
 app.use('/api/summary', requireAuth, summaryRouter);
@@ -42,7 +45,7 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-// error handler: ctaches anything that throws, always answers with JSON
+// error handler: catches anything that throws, always answers with JSON
 app.use((err, req, res, next) => {
   console.error(err);
   const status = err.status || 500;
