@@ -415,3 +415,140 @@ button.row:hover:not(:disabled) { border-color: var(--muted); }
   .form-actions { flex-direction: row; }
   .form-actions .button-primary { width: auto; min-width: 180px; }
 }
+
+/* ---------- Activity tab extras ---------- */
+
+/* Four stat tiles: 2 x 2 on phones, one row on desktop. */
+.stat-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A word like "Thursday" needs a smaller size than a number to fit the tile. */
+.stat-value-text { font-size: var(--fs-lg); line-height: 1.3; }
+
+/* Selected/default day under the calendar. */
+.day-detail { padding-top: var(--s4); border-top: 1px solid var(--border); }
+
+/* Horizontal bars (workout mix): label | bar | value. */
+.bar-list { display: flex; flex-direction: column; gap: var(--s3); }
+.bar-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5rem) 1fr auto;
+  align-items: center;
+  gap: var(--s3);
+}
+.bar-label { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; border-radius: var(--r-pill); background: var(--raised); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
+.bar-value { font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar-value small { color: var(--muted); font-weight: 400; }
+
+/* Vertical bars (days of the week). The busiest day is full green, the rest are dimmer. */
+.week-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s2); align-items: end; }
+.week-bar { display: flex; flex-direction: column; align-items: center; gap: var(--s1); }
+.week-bar-value { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.week-bar-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 36px;
+  height: 120px;
+  border-radius: var(--s2);
+  background: var(--raised);
+  overflow: hidden;
+}
+.week-bar-fill { display: block; width: 100%; border-radius: var(--s2); background: rgba(139, 243, 94, 0.45); }
+.week-bar-fill.is-top { background: var(--accent); }
+.week-bar-label { color: var(--muted); font-size: var(--fs-xs); }
+
+/* Activity cards: one column on phones (in source order). The desktop layout is in the media query below. */
+.activity-grid { display: flex; flex-direction: column; gap: var(--s4); }
+
+/* Recent activity: two columns of rows on desktop (set in the media query below). */
+.recent-list { display: grid; gap: var(--s2); }
+
+/* ---------- Photos ---------- */
+
+/* Small photographer credit shown over a photo (Unsplash asks for attribution as a courtesy). */
+.photo-credit {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s4);
+  z-index: 1;
+  margin: 0;
+  color: rgba(242, 242, 242, 0.7);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+}
+.photo-credit a { color: inherit; }
+a.photo-credit:hover, .photo-credit a:hover { color: var(--text); }
+
+/* Login: photo on top (phones), fading into the page background behind the form. */
+.auth-layout { flex: 1; display: flex; flex-direction: column; }
+.auth-photo {
+  position: relative;
+  height: 38vh;
+  min-height: 220px;
+  margin: 0 calc(-1 * var(--s4));
+  overflow: hidden;
+}
+.auth-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.auth-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 11, 12, 0.1) 30%, var(--bg) 100%);
+}
+.auth-layout .auth-screen { position: relative; justify-content: flex-start; padding-top: 0; margin-top: calc(-1 * var(--s8)); }
+
+/* Overview: the greeting + tabs sit on a darkened gym photo. */
+.page-top-banner {
+  position: relative;
+  justify-content: flex-end;
+  min-height: 240px;
+  /* extra top space so the photo credit never touches the heading */
+  padding: calc(var(--s8) + var(--s4)) var(--s4) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(11, 11, 12, 0.25) 0%, rgba(11, 11, 12, 0.9) 100%),
+    url('/images/banner-gym.jpg') center 45% / cover no-repeat;
+}
+.page-top-banner .muted { color: rgba(242, 242, 242, 0.8); }
+
+@media (min-width: 900px) {
+  /* Login: photo left, form right, both filling the screen height. */
+  .auth-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s8);
+    align-items: center;
+    min-height: 100svh;
+    padding: var(--s8) 0;
+  }
+  .auth-photo { height: calc(100svh - 2 * var(--s8)); margin: 0; border-radius: var(--r-card); }
+  .auth-photo::after { background: linear-gradient(180deg, rgba(11, 11, 12, 0) 50%, rgba(11, 11, 12, 0.6) 100%); }
+  .auth-layout .auth-screen { margin-top: 0; padding: 0; max-width: 420px; }
+
+  .page-top-banner { min-height: 320px; padding: var(--s8); }
+
+  .stat-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .week-bar-track { height: 160px; }
+  .recent-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Activity: chart over workout mix on the left, calendar over days of the week on the right.
+     The mix card spans two rows, so it grows to fill the space beside the taller calendar. */
+  .activity-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "chart    calendar"
+      "mix      calendar"
+      "mix      weekdays";
+    align-items: stretch;
+  }
+  .area-chart { grid-area: chart; }
+  .area-calendar { grid-area: calendar; }
+  .area-mix { grid-area: mix; }
+  .area-weekdays { grid-area: weekdays; }
+  /* Spread the mix bars out evenly when the card is taller than its content. */
+  .area-mix .bar-list { flex: 1; justify-content: space-evenly; }
+}

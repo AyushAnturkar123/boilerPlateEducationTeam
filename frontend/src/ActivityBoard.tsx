@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { getSummary, updateWeeklyGoal, type Workout, type WorkoutSummary, type WeightUnit } from './api'
-import { buildActivityDays, countWorkoutDays } from './activity'
-import { IconDumbbell, IconFlame, IconLayers, IconTrophy } from './icons'
+import { buildActivityDays, countWorkoutDays, friendlyDate, longestStreak, weekdayCounts, workoutMix } from './activity'
+import { IconCalendar, IconDumbbell, IconFlame, IconLayers, IconTrophy } from './icons'
 
 // Line chart of workouts per week, drawn with plain SVG (no chart library).
 // weeks[0] is the oldest week; the last value is the current week.
@@ -91,11 +91,22 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
   const days = buildActivityDays()
   const counts = countWorkoutDays(workouts)
   const activeDays = days.filter((day) => !day.isFuture && counts[day.date]).length
-  const selectedWorkouts = workouts.filter((workout) => workout.date === selectedDate)
+  // Until a day is clicked, show the most recent day that has a workout (workouts arrive newest first).
+  const shownDate = selectedDate ?? workouts[0]?.date ?? null
+  const selectedWorkouts = workouts.filter((workout) => workout.date === shownDate)
   // Group the 91 calendar days into 13 weeks and count workouts in each one.
   const weeklyCounts = Array.from({ length: days.length / 7 }, (_, week) =>
     days.slice(week * 7, week * 7 + 7).reduce((total, day) => total + (counts[day.date] ?? 0), 0))
   const totalWorkouts = weeklyCounts.reduce((total, count) => total + count, 0)
+  // Activity tab statistics. All-time numbers use every workout; the average uses the 13 weeks shown.
+  const bestStreak = longestStreak(workouts)
+  const averagePerWeek = totalWorkouts / weeklyCounts.length
+  const weekdays = weekdayCounts(workouts)
+  const busiestWeekday = weekdays.reduce((best, day) => (day.count > best.count ? day : best), weekdays[0])
+  const maxWeekdayCount = Math.max(1, ...weekdays.map((day) => day.count))
+  const mix = workoutMix(workouts)
+  const maxMixCount = Math.max(1, ...mix.map((group) => group.count))
+  const recentWorkouts = workouts.slice(0, 6)
 
   async function handleGoalSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -126,9 +137,35 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
       {isLoadingWorkouts ? <p className="status" role="status">Loading activity…</p> : workoutsError ? (
         <p className="error" role="alert">Activity unavailable: {workoutsError}</p>
       ) : <>
-        <div className="split">
+        {/* 1. Stats strip: four all-time headline numbers. */}
+        <div className="stat-grid stat-grid-4">
+          <div className="stat-tile">
+            <span className="icon-chip"><IconFlame /></span>
+            <span className="stat-value">{bestStreak}<small> days</small></span>
+            <span className="stat-label">Longest streak</span>
+          </div>
+          <div className="stat-tile">
+            <span className="icon-chip"><IconDumbbell /></span>
+            <span className="stat-value">{workouts.length}</span>
+            <span className="stat-label">Total workouts</span>
+          </div>
+          <div className="stat-tile">
+            <span className="icon-chip"><IconLayers /></span>
+            <span className="stat-value">{averagePerWeek.toFixed(1)}</span>
+            <span className="stat-label">Avg per week (13 weeks)</span>
+          </div>
+          <div className="stat-tile">
+            <span className="icon-chip"><IconCalendar /></span>
+            <span className="stat-value stat-value-text">{busiestWeekday.count > 0 ? busiestWeekday.name : '—'}</span>
+            <span className="stat-label">Most active day</span>
+          </div>
+        </div>
+
+        {/* One grid for the four cards. On desktop: chart + mix on the left, calendar + days on the
+            right, with cards stretching so neither column leaves a gap. On phones: a single column. */}
+        <div className="activity-grid">
         {/* Trend: workouts per week over the same 13 weeks as the calendar. */}
-        <div className="card stack">
+        <div className="card stack area-chart">
           <div className="chart-head">
             <div className="stack-sm">
               <span className="note">Last 13 weeks</span>
@@ -141,7 +178,7 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
         </div>
 
         {/* Calendar: one column per week, Sunday to Saturday. Select a day to see its sessions. */}
-        <div className="card stack">
+        <div className="card stack area-calendar">
           <h2 className="section-title">Workout days</h2>
           <div className="calendar-scroll">
             <div className="calendar">
@@ -156,7 +193,7 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
                     className={`activity-square activity-level-${Math.min(count, 3)}`}
                     disabled={day.isFuture} title={day.isFuture ? `${day.date}: future day` : label}
                     aria-label={day.isFuture ? `${day.date}: future day` : label}
-                    aria-pressed={selectedDate === day.date}
+                    aria-pressed={shownDate === day.date}
                     onClick={() => setSelectedDate(day.date)} />
                 })}
               </div>
@@ -169,21 +206,86 @@ export default function ActivityBoard({ workouts, isLoadingWorkouts, workoutsErr
             </span>)}
             <span>More</span>
           </div>
+
+          {/* 5. Day details: the clicked day, or the most recent workout day by default. */}
+          {shownDate && <div className="day-detail stack-sm" aria-live="polite">
+            <h3 className="section-title">{friendlyDate(shownDate)}</h3>
+            {selectedWorkouts.length === 0 ? <p className="muted">No workouts logged this day.</p> : <ul className="row-list">
+              {selectedWorkouts.map((workout) => <li key={workout.id}>
+                <button type="button" className="row" disabled={isBusy} onClick={() => onOpenWorkout(workout.id)}>
+                  <span className="icon-chip"><IconDumbbell /></span>
+                  <span className="row-main"><span className="row-title">{workout.name}</span>
+                    <span className="row-subtitle">Open workout</span></span>
+                </button>
+              </li>)}
+            </ul>}
+          </div>}
+        </div>
+
+        {/* 2. Workout mix: how often each kind of workout is logged. */}
+        <div className="card stack area-mix">
+          <div className="stack-sm">
+            <h2 className="section-title">Workout mix</h2>
+            <p className="note">All workouts, grouped by name.</p>
+          </div>
+          {mix.length === 0 ? <p className="muted">No workouts yet.</p> : (
+            <ul className="bar-list">
+              {mix.map((group) => (
+                <li key={group.name}>
+                  <span className="bar-label">{group.name}</span>
+                  <span className="bar-track" aria-hidden="true">
+                    <span className="bar-fill" style={{ width: `${(group.count / maxMixCount) * 100}%` }} />
+                  </span>
+                  <span className="bar-value">
+                    {group.count}<small> · {Math.round((group.count / workouts.length) * 100)}%</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* 3. Days of the week: which days you train most (all time). */}
+        <div className="card stack area-weekdays">
+          <div className="stack-sm">
+            <h2 className="section-title">Days of the week</h2>
+            <p className="note">All workouts, Monday to Sunday.</p>
+          </div>
+          <div className="week-bars" role="img"
+            aria-label={weekdays.map((day) => `${day.name}: ${day.count}`).join(', ')}>
+            {weekdays.map((day) => (
+              <div key={day.name} className="week-bar">
+                <span className="week-bar-value">{day.count}</span>
+                <span className="week-bar-track">
+                  <span className={day === busiestWeekday && day.count > 0 ? 'week-bar-fill is-top' : 'week-bar-fill'}
+                    style={{ height: `${(day.count / maxWeekdayCount) * 100}%` }} />
+                </span>
+                <span className="week-bar-label">{day.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
         </div>
 
-        {selectedDate && <div className="card stack" aria-live="polite">
-          <h3 className="section-title">{selectedDate}</h3>
-          {selectedWorkouts.length === 0 ? <p className="muted">No workouts logged this day.</p> : <ul className="row-list">
-            {selectedWorkouts.map((workout) => <li key={workout.id}>
-              <button type="button" className="row" disabled={isBusy} onClick={() => onOpenWorkout(workout.id)}>
-                <span className="icon-chip"><IconDumbbell /></span>
-                <span className="row-main"><span className="row-title">{workout.name}</span>
-                  <span className="row-subtitle">Open workout</span></span>
-              </button>
-            </li>)}
-          </ul>}
-        </div>}
+        {/* 4. Recent activity: the latest workouts as a simple timeline. */}
+        <div className="card stack">
+          <h2 className="section-title">Recent activity</h2>
+          {recentWorkouts.length === 0 ? <p className="muted">No workouts yet.</p> : (
+            <ul className="row-list recent-list">
+              {recentWorkouts.map((workout) => (
+                <li key={workout.id}>
+                  <button type="button" className="row" disabled={isBusy} onClick={() => onOpenWorkout(workout.id)}>
+                    <span className="icon-chip"><IconDumbbell /></span>
+                    <span className="row-main">
+                      <span className="row-title">{workout.name}</span>
+                      <span className="row-subtitle">{friendlyDate(workout.date)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </>}
       </>}
 

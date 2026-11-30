@@ -28,6 +28,9 @@ export const IconLayers = () =>
 export const IconClock = () =>
   <Icon><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></Icon>
 
+export const IconCalendar = () =>
+  <Icon><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></Icon>
+
 export const IconTrophy = () =>
   <Icon><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /></Icon>
 

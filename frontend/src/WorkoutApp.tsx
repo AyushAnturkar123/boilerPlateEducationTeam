@@ -229,8 +229,13 @@ async function handleAddSet() {
 // JSX describes the page. className connects elements to App.css selectors.
 return (
     <main className="dashboard">
-      {/* On desktop the greeting and the tabs sit side by side; on phones they stack. */}
-      <div className="page-top">
+      {/* On desktop the greeting and the tabs sit side by side; on phones they stack.
+          On the Overview tab this block becomes a photo banner. */}
+      <div className={activeTab === 'dashboard' ? 'page-top page-top-banner' : 'page-top'}>
+      {activeTab === 'dashboard' && (
+        <a className="photo-credit" href="https://unsplash.com/photos/person-in-silhouette-at-gym-workout-DW0-xX3w6Lw"
+          target="_blank" rel="noopener noreferrer">Photo: Ummano Dias / Unsplash</a>
+      )}
       {/* Greeting and a one-line description of the current section. */}
       <header className="hero">
         <h1>{activeTab === 'dashboard'

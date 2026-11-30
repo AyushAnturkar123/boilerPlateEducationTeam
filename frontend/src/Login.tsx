@@ -46,7 +46,16 @@ export default function Login() {
   }
 
   return (
-    <main className="auth-screen">
+    <main className="auth-layout">
+      {/* Gym photo: above the form on phones, beside it on desktop. alt="" because it's decorative. */}
+      <figure className="auth-photo">
+        <img src="/images/login-gym.jpg" alt="" />
+        <figcaption className="photo-credit">
+          Photo: <a href="https://unsplash.com/photos/exercise-equipments-in-grayscale-photography-U2q73PfHFpM"
+            target="_blank" rel="noopener noreferrer">Brett Jordan / Unsplash</a>
+        </figcaption>
+      </figure>
+      <div className="auth-screen">
       {/* App mark: small green icon plus the app name. */}
       <div className="brand">
         <span className="icon-chip"><IconPulse /></span>
@@ -89,6 +98,7 @@ export default function Login() {
           </button>
         </div>
       </form>
+      </div>
     </main>
   )
 }
