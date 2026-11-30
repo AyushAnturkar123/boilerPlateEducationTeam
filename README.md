@@ -3,7 +3,7 @@
 React + Vite frontend (Vercel), Express backend (Render), and a Supabase database.
 
 ```
-backend/    Express API: /health, /api/example
+backend/    Express API: exercises, workouts + sets, summary, profile (see API below)
 frontend/   React app, which calls the API through src/api.ts
 ```
 
@@ -145,11 +145,43 @@ To allow both local and deployed frontends, separate them with a comma:
 
 ## API
 
-| Method | Route          | Body                | Returns        |
-|--------|----------------|---------------------|----------------|
-| GET    | `/health`      | none                | `{ ok: true }` |
-| GET    | `/api/example` | none                | array of rows  |
-| POST   | `/api/example` | `{ "title": "..." }` | created row    |
+🔒 = needs a login token in the header: `Authorization: Bearer <access_token>`.
+The backend reads the user from the token, so each user only ever sees their own data.
+
+### General
+| Method | Route      | Body | Returns |
+|--------|------------|------|---------|
+| GET    | `/health`  | none | `{ ok: true }` |
+| GET 🔒 | `/api/me`  | none | `{ id, email }` of the logged-in user |
+
+### Exercises (shared by everyone)
+| Method | Route                 | Body | Returns |
+|--------|-----------------------|------|---------|
+| GET    | `/api/exercises`      | none | all exercises, A→Z |
+| GET    | `/api/exercises/:id`  | none | one exercise |
+| POST 🔒 | `/api/exercises`     | `{ name, muscle_group?, type? }` (`type` = `strength` or `cardio`) | created exercise (201) |
+| PATCH 🔒 | `/api/exercises/:id` | any of `name`, `muscle_group`, `type` | updated exercise |
+| DELETE 🔒 | `/api/exercises/:id` | none | 204; 409 if a workout still uses it |
+
+### Workouts (your own only)
+| Method | Route | Body | Returns |
+|--------|-------|------|---------|
+| GET 🔒 | `/api/workouts` | none | your workouts, newest first |
+| POST 🔒 | `/api/workouts` | `{ name, date?, notes? }` (`date` = `YYYY-MM-DD`, default today) | created workout (201) |
+| GET 🔒 | `/api/workouts/:id` | none | the workout with its sets and each set's exercise |
+| PATCH 🔒 | `/api/workouts/:id` | any of `name`, `date`, `notes` | updated workout |
+| DELETE 🔒 | `/api/workouts/:id` | none | 204 (its sets are deleted too) |
+| POST 🔒 | `/api/workouts/:id/sets` | `{ exercise_id, reps?, weight?, duration_min? }` (strength needs `reps`, cardio needs `duration_min`) | created set (201) |
+| DELETE 🔒 | `/api/workouts/:id/sets/:setId` | none | 204 |
+
+### Summary and profile
+| Method | Route | Body | Returns |
+|--------|-------|------|---------|
+| GET 🔒 | `/api/summary` | none | `week_start`, `workouts_this_week`, `weekly_goal`, `weekly_goal_met`, `sets_this_week`, `cardio_minutes_this_week`, `current_streak_days`, `personal_bests` |
+| GET 🔒 | `/api/profile` | none | your profile (defaults if you never saved one) |
+| PATCH 🔒 | `/api/profile` | any of `display_name`, `body_weight`, `weight_unit` (`lb`/`kg`), `weekly_goal` (1–7) | saved profile |
+
+Errors always come back as JSON: `{ "error": "message" }`, with 400 (bad input), 401 (no/expired login), 404 (not found or not yours), 409 (conflict) or 500.
 
 ## Gotchas
 

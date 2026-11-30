@@ -1,8 +1,15 @@
 import { Router } from 'express';
 import { supabase } from '../supabase.js';
+import requireAuth from '../middleware/requireAuth.js';
 
 const router = Router();
 
+// Exercises are shared by everyone.
+// GET routes are open (no login), so the app can show the exercise list.
+// POST / PATCH / DELETE put requireAuth in front of the handler:
+//   no valid login token → 401 and the handler never runs.
+
+// GET /api/exercises — list every exercise A→Z (no login needed)
 router.get('/', async(req, res) => {
     const {data, error} = await supabase
         .from('exercises')
@@ -13,6 +20,7 @@ router.get('/', async(req, res) => {
     res.json(data); 
 });
 
+// GET /api/exercises/:id — one exercise (no login needed)
 router.get('/:id', async(req, res) => {
     const id = Number(req.params.id);
     if(!Number.isInteger(id)) {
@@ -30,7 +38,8 @@ router.get('/:id', async(req, res) => {
         res.json(data);
 });
 
-router.post('/', async(req, res) => {
+// POST /api/exercises — add an exercise (login needed)
+router.post('/', requireAuth, async(req, res) => {
     const {name, muscle_group, type} = req.body ?? {};
 
     if (typeof name !== 'string' || name.trim() === '') {
@@ -55,7 +64,8 @@ router.post('/', async(req, res) => {
     res.status(201).json(data);
 });
 
-router.patch('/:id', async (req, res) => {
+// PATCH /api/exercises/:id — edit an exercise (login needed)
+router.patch('/:id', requireAuth, async (req, res) => {
     // 1. Check the id, if not number error 
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
@@ -105,9 +115,10 @@ router.patch('/:id', async (req, res) => {
     if (error) return res.status(500).json({error:error.message});
     if (!data) return res.status(404).json({error:'Exercise not found'});
     res.json(data);
-})
+});
 
-router.delete('/:id', async (req, res) => {
+// DELETE /api/exercises/:id — remove an exercise (login needed)
+router.delete('/:id', requireAuth, async (req, res) => {
     // 1. check the id
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
@@ -118,11 +129,17 @@ router.delete('/:id', async (req, res) => {
     const {data, error} = await supabase
         .from('exercises')
         .delete()
-        .eq('id', id) // Lines 120 + 121 means delete thr row where id equals this number
+        .eq('id', id) // delete the row where id equals this number
         .select()
-        .maybeSingle(); // Lines 122 + 123 makes supabase return the deleted row
+        .maybeSingle(); // makes supabase return the deleted row (null if none matched)
     
     // 3. respond
+    // Postgres error 23503 = "foreign key violation": some workout set still uses
+    // this exercise, so the database refuses to delete it. Send a clear 409 (conflict)
+    // instead of a confusing 500.
+    if (error?.code === '23503') {
+        return res.status(409).json({error: 'This exercise is used in a workout, so it cannot be deleted'});
+    }
     if (error) return res.status(500).json({error: error.message});
     if (!data) return res.status(404).json({error: 'Exercise not found'});
     res.status(204).end(); // Sends status 204, which means it worked, nothing to send back. 
